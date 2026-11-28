@@ -2,17 +2,21 @@ import type { RouteObject } from "react-router";
 import { acceptInviteRoute } from "@/pages/accept-invite";
 import { bookingDetailRoute } from "@/pages/booking-detail";
 import { businessRoute } from "@/pages/business";
+import { businessSettingsRoute } from "@/pages/business-settings";
 import { changePasswordRoute } from "@/pages/change-password";
 import { forgotPasswordRoute } from "@/pages/forgot-password";
 import { homeRoute } from "@/pages/home";
 import { loginRoute } from "@/pages/login";
 import { myBookingsRoute } from "@/pages/my-bookings";
 import { notFoundRoute } from "@/pages/not-found";
+import { ownerServicesRoute } from "@/pages/owner-services";
 import { profileRoute } from "@/pages/profile";
 import { rescheduleRoute } from "@/pages/reschedule";
 import { resetPasswordRoute } from "@/pages/reset-password";
+import { editServiceRoute, newServiceRoute } from "@/pages/service-form";
 import { serviceSlotsRoute } from "@/pages/service-slots";
 import { signUpRoute } from "@/pages/sign-up";
+import { timeZoneRoute } from "@/pages/time-zone";
 import { guestOnly, Loading, requireUser, RootError, RootLayout, UserLayout } from "./layouts";
 
 /** The root route around `children`: focus on navigation, unhandled errors, and the not-found page last (T33). */
@@ -38,6 +42,8 @@ export const routes: RouteObject[] = [
     { loader: requireUser, element: <UserLayout />, children: [
         homeRoute, profileRoute, changePasswordRoute, businessRoute, serviceSlotsRoute, myBookingsRoute,
         bookingDetailRoute, rescheduleRoute,
+        // The owner's screens (T38).
+        businessSettingsRoute, timeZoneRoute, ownerServicesRoute, newServiceRoute, editServiceRoute,
       ],
     },
   ]),

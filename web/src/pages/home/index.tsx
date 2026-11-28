@@ -33,6 +33,18 @@ const sections: { role: keyof Roles; heading: string; text: string }[] = [
   { role: "customer", heading: "Customer", text: "Book appointments and manage your bookings." },
 ];
 
+/** T38: the owner's business page and screens (specs/09-ui.md "Home"). */
+function OwnerLinks({ businessId }: { businessId: string }) {
+  return (
+    <ul>
+      <li><Link to={`/b/${businessId}`}>Your business page</Link></li>
+      <li><Link to="/business">Business settings</Link></li>
+      <li><Link to="/business/time-zone">Time zone</Link></li>
+      <li><Link to="/business/services">Services</Link></li>
+    </ul>
+  );
+}
+
 function CustomerLinks({ businesses }: HomeData) {
   return (
     <>
@@ -54,7 +66,10 @@ function HomePage() {
   const data = useLoaderData<HomeData>();
   if (!user) return null;
   const roles = rolesOf(user);
-  const extra: Partial<Record<keyof Roles, ReactNode>> = { customer: <CustomerLinks {...data} /> };
+  const extra: Partial<Record<keyof Roles, ReactNode>> = {
+    owner: user.ownedBusinessId && <OwnerLinks businessId={user.ownedBusinessId} />,
+    customer: <CustomerLinks {...data} />,
+  };
   return (
     <Page title="Home">
       {sections.filter((s) => roles[s.role]).map((s) => (

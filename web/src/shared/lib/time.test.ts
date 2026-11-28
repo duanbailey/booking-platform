@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, formatDate, formatDuration, formatMinutes, formatRange, formatTimes, localDateOf, rangeDays, todayIn,
+  addDays, formatDate, formatDuration, formatInstant, formatMinutes, formatRange, formatTimes, localDateOf, rangeDays,
+  todayIn,
 } from "./time";
 
 // T36, R2: times as in the worker's emails (worker/src/time.ts, decided 2026-11-24): a 24-hour range with the date,
@@ -49,6 +50,12 @@ describe("time formatting (R2)", () => {
     expect(formatDuration(at(0), at(121))).toBe("2 hours 1 minute");
     expect(formatDuration(at(0), at(1440))).toBe("24 hours");
     expect(formatMinutes(150)).toBe("2 hours 30 minutes");
+  });
+});
+
+describe("instants (T38: time zone history)", () => {
+  it("formats an instant with its zone and offset", () => {
+    expect(formatInstant("2026-12-01T15:00:00.000Z", "America/New_York")).toBe("Tuesday 1 December 2026, 10:00 America/New_York (UTC-05:00)");
   });
 });
 

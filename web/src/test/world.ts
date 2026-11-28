@@ -44,9 +44,18 @@ export const KEYS = {
 
 /** A logged-in customer in `zone`, the business's data (answered every time), and `extra`. */
 export function customerApi(extra: Record<string, Answer[]> = {}, zone = "America/New_York") {
+  return worldApi(me({}, "Cara Customer", zone), extra);
+}
+
+/** The business's owner, Olive Owner (user u1, also staff s1), with the business's data and `extra`. */
+export function ownerApi(extra: Record<string, Answer[]> = {}) {
+  return worldApi(me({ owner: true, staff: true }, "Olive Owner"), extra);
+}
+
+function worldApi(user: Response, extra: Record<string, Answer[]>) {
   return mockApi({
     [KEYS.REFRESH]: [token("a1")],
-    [KEYS.ME]: [me({}, "Cara Customer", zone)],
+    [KEYS.ME]: [user],
     [KEYS.BUSINESS]: [always(() => json(200, business))],
     [KEYS.SERVICE]: [always(() => json(200, haircut))],
     [KEYS.STAFF]: [always(() => json(200, staffPage))],

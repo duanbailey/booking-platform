@@ -49,6 +49,12 @@ function formatOffset(minutes: number): string {
   return `UTC${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
+/** E.g. "Tuesday 1 December 2026, 10:00 America/New_York (UTC-05:00)": one instant (T38: time zone history). */
+export function formatInstant(utc: string, zone: string): string {
+  const at = local(new Date(utc), zone);
+  return `${at.date}, ${at.time} ${zone} (${at.offset})`;
+}
+
 /**
  * E.g. "Monday 23 November 2026, 14:00-15:00 America/New_York (UTC-05:00)". A range ending on another local date
  * names both dates; one crossing an offset change (R2) gives each end its own offset.

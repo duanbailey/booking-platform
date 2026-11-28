@@ -168,6 +168,21 @@ export const session = {
   },
 };
 
+/**
+ * The business the logged-in user owns, for the owner's screens (T38); a user who owns none gets NotFound, as the
+ * API answers for anything the caller may not see (specs/09-ui.md "Errors").
+ */
+export async function ownedBusinessId(): Promise<string> {
+  await session.start();
+  const id = state.user?.ownedBusinessId;
+  if (!id) {
+    throw new ApiError({
+      status: 404, code: "NotFound", message: "Not an owner.", rule: null, details: {}, correlationId: undefined,
+    });
+  }
+  return id;
+}
+
 export interface Roles {
   admin: boolean;
   owner: boolean;
