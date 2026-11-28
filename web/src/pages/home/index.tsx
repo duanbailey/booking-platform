@@ -1,31 +1,71 @@
-import type { RouteObject } from "react-router";
-import { rolesOf, useSession } from "@/entities/session";
+import type { ReactNode } from "react";
+import type { LoaderFunctionArgs, RouteObject } from "react-router";
+import { Link, useLoaderData } from "react-router";
+import { rolesOf, session, useSession, type Roles } from "@/entities/session";
+import { allPages, pageQuery, type Booking, type Business, type Page as ListPage } from "@/shared/api/pages";
 import { Page } from "@/shared/ui/Page";
 
 // T34: where login and sign-up land: a section for each role the user holds (specs/09-ui.md "Home"); every user
 // who isn't an admin is a customer. Each screen task adds its links to its role's section.
+// T37: the Customer section links to My bookings and lists the businesses the customer has bookings with, from
+// their own bookings (not a directory).
 
-const sections = [
+interface HomeData {
+  /** Businesses from the customer's bookings, by name; empty for a user who isn't a customer. */
+  businesses: Business[];
+}
+
+async function homeLoader({ request }: LoaderFunctionArgs): Promise<HomeData> {
+  await session.start();
+  const user = session.getState().user;
+  if (!user || !rolesOf(user).customer) return { businesses: [] };
+  const signal = request.signal;
+  const bookings = await allPages((cursor) => session.authFetch<ListPage<Booking>>(`/v1/me/bookings${pageQuery(cursor)}`, { signal }));
+  const ids = [...new Set(bookings.map((b) => b.businessId))];
+  const businesses = await Promise.all(ids.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal })));
+  return { businesses: businesses.sort((a, b) => a.name.localeCompare(b.name)) };
+}
+
+const sections: { role: keyof Roles; heading: string; text: string }[] = [
   { role: "admin", heading: "Admin", text: "Create owners and their businesses." },
   { role: "owner", heading: "Owner", text: "Manage your business, its services and its staff." },
   { role: "staff", heading: "Staff", text: "See your schedule and manage your availability and time off." },
   { role: "customer", heading: "Customer", text: "Book appointments and manage your bookings." },
-] as const;
+];
+
+function CustomerLinks({ businesses }: HomeData) {
+  return (
+    <>
+      <p><Link to="/bookings">My bookings</Link></p>
+      {businesses.length > 0 && (
+        <>
+          <p>Businesses you've booked with:</p>
+          <ul>
+            {businesses.map((b) => <li key={b.id}><Link to={`/b/${b.id}`}>{b.name}</Link></li>)}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
 
 function HomePage() {
   const { user } = useSession();
+  const data = useLoaderData<HomeData>();
   if (!user) return null;
   const roles = rolesOf(user);
+  const extra: Partial<Record<keyof Roles, ReactNode>> = { customer: <CustomerLinks {...data} /> };
   return (
     <Page title="Home">
       {sections.filter((s) => roles[s.role]).map((s) => (
         <section key={s.role} aria-labelledby={`home-${s.role}`}>
           <h2 id={`home-${s.role}`}>{s.heading}</h2>
           <p>{s.text}</p>
+          {extra[s.role]}
         </section>
       ))}
     </Page>
   );
 }
 
-export const homeRoute: RouteObject = { path: "/home", element: <HomePage /> };
+export const homeRoute: RouteObject = { path: "/home", loader: homeLoader, element: <HomePage /> };

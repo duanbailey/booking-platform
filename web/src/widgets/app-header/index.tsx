@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { useSession } from "@/entities/session";
+import { rolesOf, useSession } from "@/entities/session";
 import { LogoutButton } from "@/features/logout";
 import styles from "./AppHeader.module.css";
 
@@ -11,6 +11,7 @@ export function AppHeader() {
       <Link to="/home" className={styles.name}>Booking platform</Link>
       <div className={styles.user}>
         <span>{user?.name}</span>
+        {user && rolesOf(user).customer && <Link to="/bookings">My bookings</Link>}
         <Link to="/profile">Profile</Link>
         <LogoutButton />
       </div>

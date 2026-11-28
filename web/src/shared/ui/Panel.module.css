@@ -1,63 +1,4 @@
-.range {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.range > div {
-  margin-bottom: 0;
-}
-
-.paging {
-  display: flex;
-  gap: var(--space-4);
-}
-
-.filter {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-4) 0;
-}
-
-.filter select {
-  font: inherit;
-  padding: var(--space-1) var(--space-2);
-}
-
-.day h2 {
-  font-size: 1.125rem;
-  margin: var(--space-6) 0 var(--space-2);
-}
-
-.slots {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.slot {
-  font: inherit;
-  width: 100%;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.yourTime {
-  color: var(--color-text-muted);
-}
-
+/* A boxed step on a page (a review, a confirmation) and its buttons (T36, T37). */
 .panel {
   margin-top: var(--space-6);
   padding: var(--space-4);
@@ -90,6 +31,8 @@
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius);
   cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
 }
 
 .primary {

@@ -1,10 +1,8 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { session } from "@/entities/session";
 import { ApiError } from "@/shared/api/client";
-import {
-  allPages, pageQuery, type Booking, type Business, type Page, type Service, type Slot, type Staff,
-} from "@/shared/api/pages";
-import { addDays, todayIn } from "@/shared/lib/time";
+import { allPages, pageQuery, type Booking, type Business, type Page, type Service, type Staff } from "@/shared/api/pages";
+import { loadSlotRange, type SlotRangeData } from "@/widgets/slot-picker";
 
 // T36: data for a service's slots page and the booking action (specs/09-ui.md "Find a slot", "Book").
 
@@ -13,13 +11,7 @@ export interface SlotsData {
   service: Service;
   /** Staff names by staffId (listStaff). */
   staffNames: Record<string, string>;
-  /** The business-local dates shown, both inclusive (ADR 0005). */
-  from: string;
-  to: string;
-  /** The open slots, or null when the range was refused (rangeError). */
-  slots: Slot[] | null;
-  /** RangeTooLong or ValidationFailed for the dates. */
-  rangeError: ApiError | null;
+  range: SlotRangeData;
 }
 
 export async function slotsLoader({ params, request }: LoaderFunctionArgs): Promise<SlotsData> {
@@ -31,23 +23,8 @@ export async function slotsLoader({ params, request }: LoaderFunctionArgs): Prom
     session.authFetch<Service>(`/v1/services/${serviceId}`, { signal }),
     allPages((cursor) => session.authFetch<Page<Staff>>(`/v1/businesses/${businessId}/staff${pageQuery(cursor)}`, { signal })),
   ]);
-  const query = new URL(request.url).searchParams;
-  // Default: today and the next 6 days in the business's zone (decided 2026-11-27).
-  const from = query.get("from") || todayIn(business.timeZone);
-  const to = query.get("to") || addDays(from, 6);
-  let slots: Slot[] | null = null;
-  let rangeError: ApiError | null = null;
-  try {
-    const answer = await session.authFetch<{ slots: Slot[] }>(
-      `/v1/services/${serviceId}/slots?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { signal });
-    slots = answer.slots;
-  } catch (error) {
-    if (!(error instanceof ApiError) || !["RangeTooLong", "ValidationFailed"].includes(error.code)) throw error;
-    rangeError = error;
-  }
-  return {
-    business, service, staffNames: Object.fromEntries(staff.map((s) => [s.staffId, s.name])), from, to, slots, rangeError,
-  };
+  const range = await loadSlotRange(params.serviceId ?? "", business, new URL(request.url), signal);
+  return { business, service, staffNames: Object.fromEntries(staff.map((s) => [s.staffId, s.name])), range };
 }
 
 /** The booking action's answer, tagged with the review's Idempotency-Key so the screen can match it. */

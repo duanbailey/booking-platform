@@ -1,12 +1,15 @@
 import type { RouteObject } from "react-router";
 import { acceptInviteRoute } from "@/pages/accept-invite";
+import { bookingDetailRoute } from "@/pages/booking-detail";
 import { businessRoute } from "@/pages/business";
 import { changePasswordRoute } from "@/pages/change-password";
 import { forgotPasswordRoute } from "@/pages/forgot-password";
 import { homeRoute } from "@/pages/home";
 import { loginRoute } from "@/pages/login";
+import { myBookingsRoute } from "@/pages/my-bookings";
 import { notFoundRoute } from "@/pages/not-found";
 import { profileRoute } from "@/pages/profile";
+import { rescheduleRoute } from "@/pages/reschedule";
 import { resetPasswordRoute } from "@/pages/reset-password";
 import { serviceSlotsRoute } from "@/pages/service-slots";
 import { signUpRoute } from "@/pages/sign-up";
@@ -32,6 +35,10 @@ export const routes: RouteObject[] = [
     acceptInviteRoute,
     resetPasswordRoute,
     // Logged-in users (T34).
-    { loader: requireUser, element: <UserLayout />, children: [homeRoute, profileRoute, changePasswordRoute, businessRoute, serviceSlotsRoute] },
+    { loader: requireUser, element: <UserLayout />, children: [
+        homeRoute, profileRoute, changePasswordRoute, businessRoute, serviceSlotsRoute, myBookingsRoute,
+        bookingDetailRoute, rescheduleRoute,
+      ],
+    },
   ]),
 ];

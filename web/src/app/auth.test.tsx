@@ -4,12 +4,18 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { session } from "@/entities/session";
 import { expectNoAxeViolations } from "../test/axe";
-import { apiError, me, mockApi, pending, token } from "../test/api";
+import { apiError, me, pending, token, always, mockApi as baseMockApi, type Answer } from "../test/api";
+import { KEYS, page } from "../test/world";
 import { routes } from "./routes";
 
 // T34: session, login and sign-up. Stories "Owner can log in", "Staff can log in", "Customer can log in",
 // "Customer can sign up" (specs/02-requirements.md); login never reveals whether an account exists
 // (specs/07-nfr.md); ADR 0013; screens and wording in specs/09-ui.md.
+
+/** The fake API, also answering the home page's read of the customer's bookings (empty; T37). */
+function mockApi(routes: Record<string, Answer[]>) {
+  return baseMockApi({ [KEYS.ALL_MY_BOOKINGS]: [always(() => page([]))], ...routes });
+}
 
 const REFRESH = "POST /v1/auth/refresh";
 const LOGIN = "POST /v1/auth/login";

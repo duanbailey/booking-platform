@@ -3,12 +3,18 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { expectNoAxeViolations } from "../test/axe";
-import { apiError, me, mockApi, token } from "../test/api";
+import { apiError, me, token, always, mockApi as baseMockApi, type Answer } from "../test/api";
+import { KEYS, page } from "../test/world";
 import { routes } from "./routes";
 
 // T35: invites, password recovery and profile. Stories "Invited user sets their password", "User can recover a
 // forgotten password", "User can change their password" (specs/02-requirements.md); forgot-password says the same
 // whether or not the account exists (specs/07-nfr.md); screens and wording in specs/09-ui.md.
+
+/** The fake API, also answering the home page's read of the customer's bookings (empty; T37). */
+function mockApi(routes: Record<string, Answer[]>) {
+  return baseMockApi({ [KEYS.ALL_MY_BOOKINGS]: [always(() => page([]))], ...routes });
+}
 
 const REFRESH = "POST /v1/auth/refresh";
 const ME = "GET /v1/me";
