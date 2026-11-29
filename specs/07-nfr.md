@@ -31,6 +31,7 @@ The API checks these links on every request, so a change (e.g. a staff member re
 | Create and edit services | No | No | Yes |
 | Add and remove staff (removal under R6); assign staff to services | No | No | Yes |
 | Resend a staff member's invite | No | No | Yes |
+| View a staff member's email, invite status and services (getStaff; decided 2026-11-29, T39) | No | No | Yes |
 | View weekly availability and date exceptions (customers see open slots instead) | No | Any staff in their business | Any staff in the business |
 | Set weekly availability and date exceptions (R8) | No | Their own | Any staff in the business |
 | View time off | No | Any staff in their business | Any staff in the business |

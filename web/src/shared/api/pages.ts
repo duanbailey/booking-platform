@@ -3,6 +3,7 @@ import type { components } from "./schema";
 export type Business = components["schemas"]["Business"];
 export type Service = components["schemas"]["Service"];
 export type Staff = components["schemas"]["Staff"];
+export type StaffDetails = components["schemas"]["StaffDetails"];
 export type Slot = components["schemas"]["Slot"];
 export type Booking = components["schemas"]["Booking"];
 export type AffectedBooking = components["schemas"]["AffectedBooking"];

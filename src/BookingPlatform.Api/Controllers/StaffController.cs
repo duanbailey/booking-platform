@@ -17,6 +17,10 @@ namespace BookingPlatform.Api.Controllers;
 /// <summary>The Staff schema.</summary>
 public sealed record StaffResponse(Guid StaffId, Guid BusinessId, Guid UserId, string Name, DateTime? RemovedAt);
 
+/// <summary>The StaffDetails schema (getStaff, T39): the Staff fields plus what only the owner sees.</summary>
+public sealed record StaffDetailsResponse(
+    Guid StaffId, Guid BusinessId, Guid UserId, string Name, DateTime? RemovedAt, string Email, bool InvitePending, IReadOnlyList<Guid> ServiceIds);
+
 /// <summary>POST /v1/businesses/{businessId}/staff body. The name is used only when a new account is created.</summary>
 public sealed record AddStaffRequest([Required, PersonName] string Name, [Required, Email] string Email);
 
@@ -31,7 +35,7 @@ public sealed record RemoveStaffRequest(ConfirmRequest? Confirm);
 
 /// <summary>
 /// Staff (stories "Owner adds staff", "Owner removes staff", "Owner assigns staff to services"). Any
-/// signed-in user may list a business's active staff; only the owner may add or remove staff or set their
+/// signed-in user may list a business's active staff; only the owner may get, add or remove staff or set their
 /// services: 404 if the business or staff member does not exist, otherwise 403 (specs/07-nfr.md).
 /// </summary>
 [ApiController]
@@ -69,6 +73,30 @@ public sealed class StaffController(
                 """).ToListAsync(ct);
 
         return PageBuilder.From(rows, page.Limit, r => new NameIdCursor(r.Name, r.StaffId).Encode(), r => new StaffSummaryResponse(r.StaffId, r.Name));
+    }
+
+    /// <summary>
+    /// Owner only (T39, decided 2026-11-29): a staff member, removed or not, with the account's email, whether
+    /// its invite is pending (no password yet) and the services they perform, ordered as SetServices answers.
+    /// A plain read: 404 for an unknown staff member, otherwise 403 for anyone but the owner (as Remove).
+    /// </summary>
+    [HttpGet("staff/{staffId:guid}")]
+    public async Task<StaffDetailsResponse> Get(Guid staffId, CancellationToken ct)
+    {
+        var row = await (from s in db.Staff
+                         join b in db.Businesses on s.BusinessId equals b.Id
+                         join u in db.Users on s.UserId equals u.Id
+                         where s.Id == staffId
+                         select new { s.BusinessId, s.UserId, s.RemovedAt, b.OwnerUserId, u.Name, u.Email, NoPassword = u.PasswordHash == null })
+            .SingleOrDefaultAsync(ct) ?? throw ApiException.NotFound();
+        Access.Require(canView: true, canAct: row.OwnerUserId == User.GetUserId());
+
+        var serviceIds = await (from l in db.StaffServices
+                                join s in db.Services on l.ServiceId equals s.Id
+                                where l.StaffId == staffId
+                                orderby s.Name, s.Id
+                                select s.Id).ToListAsync(ct);
+        return new StaffDetailsResponse(staffId, row.BusinessId, row.UserId, row.Name, row.RemovedAt, row.Email, row.NoPassword, serviceIds);
     }
 
     /// <summary>

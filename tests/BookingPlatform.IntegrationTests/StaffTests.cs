@@ -153,6 +153,85 @@ public class StaffTests(ApiFixture fixture) : IClassFixture<ApiFixture>
         await Json.ErrorAsync(await fixture.Api.CreateClient().GetAsync(ListPathFor(businessId)), HttpStatusCode.Unauthorized, "Unauthenticated");
     }
 
+    // ------------------------------------------------------------ Get (T39)
+
+    private Task<HttpResponseMessage> Get(Guid callerId, Guid staffId) =>
+        fixture.Api.ClientFor(callerId).GetAsync($"/v1/staff/{staffId}");
+
+    [Fact]
+    public async Task Owner_gets_a_staff_member_with_email_invite_status_and_services()
+    {
+        var (owner, businessId) = await BusinessAsync();
+        var userId = await fixture.Sql.InsertUserAsync(email: $"sam-{Guid.NewGuid():N}@example.test", name: "Sam");
+        var staffId = await fixture.Sql.InsertStaffAsync(businessId, userId);
+        var colour = await fixture.Sql.InsertServiceAsync(businessId, "Colour");
+        var beard = await fixture.Sql.InsertServiceAsync(businessId, "beard");
+        await fixture.Sql.InsertServiceAsync(businessId, "Not theirs");
+        await fixture.Sql.AssignStaffToServiceAsync(staffId, colour);
+        await fixture.Sql.AssignStaffToServiceAsync(staffId, beard);
+        var email = Convert.ToString(await fixture.Sql.ScalarAsync("SELECT email FROM users WHERE id = @userId", new { userId }));
+
+        var body = await Json.ReadAsync(await Get(owner, staffId), HttpStatusCode.OK);
+
+        Assert.Equal(staffId, body.GetProperty("staffId").GetGuid());
+        Assert.Equal(businessId, body.GetProperty("businessId").GetGuid());
+        Assert.Equal(userId, body.GetProperty("userId").GetGuid());
+        Assert.Equal("Sam", body.GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("removedAt").ValueKind);
+        Assert.Equal(email, body.GetProperty("email").GetString());
+        Assert.True(body.GetProperty("invitePending").GetBoolean()); // no password yet
+        Assert.Equal([beard, colour], ServiceIds(body)); // by name, ignoring case, as setStaffServices
+        Assert.Equal(8, body.EnumerateObject().Count()); // StaffDetails
+    }
+
+    [Fact]
+    public async Task Invite_is_not_pending_once_the_account_has_a_password()
+    {
+        var (owner, businessId) = await BusinessAsync();
+        var staffId = await fixture.Sql.InsertStaffAsync(businessId, await fixture.Sql.InsertUserAsync(passwordHash: "hash"));
+
+        var body = await Json.ReadAsync(await Get(owner, staffId), HttpStatusCode.OK);
+
+        Assert.False(body.GetProperty("invitePending").GetBoolean());
+        Assert.Empty(ServiceIds(body));
+    }
+
+    [Fact]
+    public async Task Removed_staff_member_is_returned_with_removed_at()
+    {
+        var (owner, businessId) = await BusinessAsync();
+        var staffId = await fixture.Sql.InsertStaffAsync(businessId);
+        await fixture.Sql.RemoveStaffAsync(staffId);
+
+        var body = await Json.ReadAsync(await Get(owner, staffId), HttpStatusCode.OK);
+
+        Assert.NotEqual(JsonValueKind.Null, body.GetProperty("removedAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task Only_the_owner_may_get_a_staff_member()
+    {
+        var (_, businessId) = await BusinessAsync();
+        var staffUser = await fixture.Sql.InsertUserAsync();
+        var staffId = await fixture.Sql.InsertStaffAsync(businessId, staffUser);
+        var colleague = await fixture.Sql.InsertUserAsync();
+        await fixture.Sql.InsertStaffAsync(businessId, colleague);
+        var (otherOwner, _) = await BusinessAsync();
+
+        foreach (var caller in new[] { staffUser, colleague, await fixture.Sql.InsertUserAsync(), otherOwner, await fixture.Sql.InsertAdminUserAsync() })
+        {
+            await Json.ErrorAsync(await Get(caller, staffId), HttpStatusCode.Forbidden, "Forbidden");
+        }
+    }
+
+    [Fact]
+    public async Task Getting_unknown_staff_is_404()
+    {
+        var (owner, _) = await BusinessAsync();
+
+        await Json.ErrorAsync(await Get(owner, Guid.NewGuid()), HttpStatusCode.NotFound, "NotFound");
+    }
+
     // ------------------------------------------------------------ Add
 
     [Fact]

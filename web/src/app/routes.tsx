@@ -10,12 +10,14 @@ import { loginRoute } from "@/pages/login";
 import { myBookingsRoute } from "@/pages/my-bookings";
 import { notFoundRoute } from "@/pages/not-found";
 import { ownerServicesRoute } from "@/pages/owner-services";
+import { ownerStaffRoute } from "@/pages/owner-staff";
 import { profileRoute } from "@/pages/profile";
 import { rescheduleRoute } from "@/pages/reschedule";
 import { resetPasswordRoute } from "@/pages/reset-password";
 import { editServiceRoute, newServiceRoute } from "@/pages/service-form";
 import { serviceSlotsRoute } from "@/pages/service-slots";
 import { signUpRoute } from "@/pages/sign-up";
+import { staffMemberRoute } from "@/pages/staff-member";
 import { timeZoneRoute } from "@/pages/time-zone";
 import { guestOnly, Loading, requireUser, RootError, RootLayout, UserLayout } from "./layouts";
 
@@ -42,8 +44,9 @@ export const routes: RouteObject[] = [
     { loader: requireUser, element: <UserLayout />, children: [
         homeRoute, profileRoute, changePasswordRoute, businessRoute, serviceSlotsRoute, myBookingsRoute,
         bookingDetailRoute, rescheduleRoute,
-        // The owner's screens (T38).
+        // The owner's screens (T38, T39).
         businessSettingsRoute, timeZoneRoute, ownerServicesRoute, newServiceRoute, editServiceRoute,
+        ownerStaffRoute, staffMemberRoute,
       ],
     },
   ]),

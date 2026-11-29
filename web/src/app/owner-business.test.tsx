@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe("home", () => {
-  it("links the owner to their business page, settings, time zone and services", async () => {
+  it("links the owner to their business page, settings, time zone, services and staff", async () => {
     ownerApi();
     renderApp("/home");
 
@@ -44,7 +44,7 @@ describe("home", () => {
     const links = within(section).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")]);
     expect(links).toEqual([
       ["Your business page", "/b/b1"], ["Business settings", "/business"], ["Time zone", "/business/time-zone"],
-      ["Services", "/business/services"],
+      ["Services", "/business/services"], ["Staff", "/business/staff"],
     ]);
   });
 });

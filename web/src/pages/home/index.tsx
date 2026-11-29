@@ -33,7 +33,7 @@ const sections: { role: keyof Roles; heading: string; text: string }[] = [
   { role: "customer", heading: "Customer", text: "Book appointments and manage your bookings." },
 ];
 
-/** T38: the owner's business page and screens (specs/09-ui.md "Home"). */
+/** T38, T39: the owner's business page and screens (specs/09-ui.md "Home"). */
 function OwnerLinks({ businessId }: { businessId: string }) {
   return (
     <ul>
@@ -41,6 +41,7 @@ function OwnerLinks({ businessId }: { businessId: string }) {
       <li><Link to="/business">Business settings</Link></li>
       <li><Link to="/business/time-zone">Time zone</Link></li>
       <li><Link to="/business/services">Services</Link></li>
+      <li><Link to="/business/staff">Staff</Link></li>
     </ul>
   );
 }

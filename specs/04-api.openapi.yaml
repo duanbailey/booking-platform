@@ -967,6 +967,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /v1/staff/{staffId}:
+    get:
+      tags: [Staff]
+      operationId: getStaff
+      summary: A staff member, as the owner sees them
+      description: |
+        Owner only (decided 2026-11-29, T39): what the owner's staff page
+        needs that listStaff doesn't give. `email` and `name` are the
+        account's; `invitePending` is true while the account has no password
+        (whether or not its newest invite has expired), so the owner can
+        resend it (resendInvite, with `userId`); `serviceIds` are the
+        services the staff member performs, ordered as setStaffServices
+        answers them. A removed staff member is returned too, with
+        `removedAt` set (their services can be set before restoring them).
+        A plain read, without locks. 404 only for an unknown staff member,
+        403 for anyone but the business's owner, as removeStaff.
+      parameters:
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: The staff member.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffDetails' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /v1/staff/{staffId}/remove:
     post:
       tags: [Staff]
@@ -2054,6 +2082,22 @@ components:
           oneOf:
             - $ref: '#/components/schemas/UtcTimestamp'
             - type: 'null'
+
+    StaffDetails:
+      description: The Staff fields plus what only the owner sees (getStaff).
+      allOf:
+        - $ref: '#/components/schemas/Staff'
+        - type: object
+          required: [email, invitePending, serviceIds]
+          properties:
+            email: { $ref: '#/components/schemas/Email' }
+            invitePending:
+              description: The account has no password yet, so its invite can be resent.
+              type: boolean
+            serviceIds:
+              description: Ordered by service name (ignoring case and accents), then id.
+              type: array
+              items: { $ref: '#/components/schemas/Id' }
 
     # ------------------------------------------------------------ Availability
     DayOfWeek:

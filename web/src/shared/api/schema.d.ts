@@ -539,6 +539,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A staff member, as the owner sees them
+         * @description Owner only (decided 2026-11-29, T39): what the owner's staff page
+         *     needs that listStaff doesn't give. `email` and `name` are the
+         *     account's; `invitePending` is true while the account has no password
+         *     (whether or not its newest invite has expired), so the owner can
+         *     resend it (resendInvite, with `userId`); `serviceIds` are the
+         *     services the staff member performs, ordered as setStaffServices
+         *     answers them. A removed staff member is returned too, with
+         *     `removedAt` set (their services can be set before restoring them).
+         *     A plain read, without locks. 404 only for an unknown staff member,
+         *     403 for anyone but the business's owner, as removeStaff.
+         */
+        get: operations["getStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/{staffId}/remove": {
         parameters: {
             query?: never;
@@ -1077,6 +1106,14 @@ export interface components {
             userId: components["schemas"]["Id"];
             name: string;
             removedAt: components["schemas"]["UtcTimestamp"] | null;
+        };
+        /** @description The Staff fields plus what only the owner sees (getStaff). */
+        StaffDetails: components["schemas"]["Staff"] & {
+            email: components["schemas"]["Email"];
+            /** @description The account has no password yet, so its invite can be resent. */
+            invitePending: boolean;
+            /** @description Ordered by service name (ignoring case and accents), then id. */
+            serviceIds: components["schemas"]["Id"][];
         };
         /** @enum {string} */
         DayOfWeek: "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
@@ -2281,6 +2318,31 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: components["parameters"]["StaffId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The staff member. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffDetails"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     removeStaff: {
