@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "../test/axe";
 import { apiError, me, token, always, mockApi as baseMockApi, type Answer } from "../test/api";
 import { KEYS, page } from "../test/world";
@@ -92,7 +92,7 @@ describe.each([
 
     const confirm = screen.getByLabelText("Confirm password");
     await waitFor(() => expect(confirm).toHaveAccessibleDescription("The passwords don't match."));
-    expect(confirm).toHaveFocus();
+    await vi.waitFor(() => expect(confirm).toHaveFocus());
     expect(api.calls(call)).toHaveLength(0);
   });
 
@@ -154,7 +154,7 @@ describe("forgot password", () => {
 
     const email = screen.getByLabelText("Email");
     await waitFor(() => expect(email).toHaveAccessibleDescription("Is not a valid email address."));
-    expect(email).toHaveFocus();
+    await vi.waitFor(() => expect(email).toHaveFocus());
   });
 
   it("shows the shared message when rate limited", async () => {
@@ -226,7 +226,7 @@ describe("profile", () => {
 
     const name = screen.getByLabelText("Name");
     await waitFor(() => expect(name).toHaveAccessibleDescription("Is required."));
-    expect(name).toHaveFocus();
+    await vi.waitFor(() => expect(name).toHaveFocus());
     expect(screen.queryByText("Your profile has been saved.")).not.toBeInTheDocument();
   });
 
@@ -279,7 +279,7 @@ describe("change password", () => {
 
     const current = screen.getByLabelText("Current password");
     await waitFor(() => expect(current).toHaveAccessibleDescription("The current password is incorrect."));
-    expect(current).toHaveFocus();
+    await vi.waitFor(() => expect(current).toHaveFocus());
     expect(url()).toBe("/change-password");
   });
 

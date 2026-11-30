@@ -131,7 +131,7 @@ describe("booking for a customer", () => {
 
     const email = screen.getByLabelText("Customer email");
     expect(email).toHaveAccessibleDescription("Enter the customer's email.");
-    expect(email).toHaveFocus();
+    await vi.waitFor(() => expect(email).toHaveFocus());
     expect(screen.queryByRole("region", { name: "Review the booking" })).not.toBeInTheDocument();
     expect(api.calls(BOOK)).toHaveLength(0);
   });
@@ -148,7 +148,7 @@ describe("booking for a customer", () => {
     await vi.waitFor(() => expect(email)
       .toHaveAccessibleDescription("There's no account with that email. Ask the customer to sign up first."));
     expect(email).toHaveValue("nobody@example.test");
-    expect(email).toHaveFocus();
+    await vi.waitFor(() => expect(email).toHaveFocus()); // moved in an effect after the message (flaked in CI, 2026-11-30)
   });
 
   it("says when the email is the user's own, next to it", async () => {

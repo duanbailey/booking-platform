@@ -140,7 +140,7 @@ describe("blocking time off", () => {
     await user.click(within(form).getByRole("button", { name: "Block time off" }));
 
     expect(within(form).getByLabelText("From time")).toHaveAccessibleDescription("Enter a time.");
-    expect(within(form).getByLabelText("From time")).toHaveFocus();
+    await vi.waitFor(() => expect(within(form).getByLabelText("From time")).toHaveFocus());
     expect(within(form).getByLabelText("To date")).toHaveAccessibleDescription("Enter a date.");
     expect(within(form).getByLabelText("From date")).not.toHaveAttribute("aria-invalid");
     expect(api.calls(BLOCK)).toHaveLength(0);

@@ -137,7 +137,7 @@ describe("staff list", () => {
 
     await waitFor(() => expect(email).toHaveAccessibleDescription("That person is already staff in Cut & Dry."));
     expect(email).toHaveAttribute("aria-invalid", "true");
-    expect(email).toHaveFocus();
+    await vi.waitFor(() => expect(email).toHaveFocus());
   });
 
   it("shows the API's field errors next to the fields", async () => {
@@ -150,7 +150,7 @@ describe("staff list", () => {
     await waitFor(() => expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
       "If they already have an account, their own name is kept. Is required."));
     expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Is not a valid email.");
-    expect(screen.getByLabelText("Name")).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
   });
 
   it("shows the removal message on return", async () => {
@@ -354,7 +354,7 @@ describe("staff member", () => {
 
     await user.click(await screen.findByRole("button", { name: "Remove Sam Staff" }));
     const ask = screen.getByRole("region", { name: /^Remove Sam Staff from Cut & Dry\?/ });
-    expect(within(ask).getByText(/^Remove Sam Staff from Cut & Dry\?/)).toHaveFocus();
+    await vi.waitFor(() => expect(within(ask).getByText(/^Remove Sam Staff from Cut & Dry\?/)).toHaveFocus());
     expect(ask).toHaveTextContent(
       "Remove Sam Staff from Cut & Dry? They will no longer be offered for bookings. "
       + "You can add them again later with the same email.");
@@ -406,10 +406,12 @@ describe("staff member", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Remove Sam Staff" }));
     await user.click(within(screen.getByRole("region")).getByRole("button", { name: "Remove Sam Staff" }));
+    // The ask panel has a "Keep Sam Staff" too: wait for the confirm step before choosing (flaked in CI, 2026-11-30).
+    const confirm = (await screen.findByText("Removing Sam Staff cancels these bookings, which have not started:")).closest("section")!;
 
-    await user.click(await screen.findByRole("button", { name: "Keep Sam Staff" }));
+    await user.click(within(confirm).getByRole("button", { name: "Keep Sam Staff" }));
 
-    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("region")).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Remove Sam Staff" })).toBeInTheDocument();
     expect(api.calls(REMOVE_SAM)).toHaveLength(1);
   });

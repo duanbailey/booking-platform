@@ -184,7 +184,7 @@ describe("add an owner", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() => expect(screen.getByLabelText("Owner email")).toHaveAccessibleDescription("That account already owns a business."));
-    expect(screen.getByLabelText("Owner email")).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByLabelText("Owner email")).toHaveFocus());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(url()).toBe("/admin/owners/new");
     // A retry after a lost response gets AlreadyOwner too, although the first attempt created it (gap review 2026-11-30).
@@ -215,7 +215,7 @@ describe("add an owner", () => {
     await waitFor(() => expect(screen.getByLabelText("Owner name")).toHaveAccessibleDescription(
       "If they already have an account, their own name is kept. Is required."));
     expect(screen.getByLabelText("Time zone")).toHaveAccessibleDescription("Is not a time zone.");
-    expect(screen.getByLabelText("Owner name")).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByLabelText("Owner name")).toHaveFocus());
   });
 
   it("shows other refusals with the shared wording", async () => {

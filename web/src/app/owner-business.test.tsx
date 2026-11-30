@@ -96,7 +96,7 @@ describe("business settings", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(step).toHaveAccessibleDescription(/Must be between 1 and 1440\./));
-    expect(step).toHaveFocus();
+    await vi.waitFor(() => expect(step).toHaveFocus());
   });
 
   it("copies the shareable link", async () => {
@@ -340,7 +340,7 @@ describe("services", () => {
 
     const duration = screen.getByLabelText("Duration (minutes)");
     await waitFor(() => expect(duration).toHaveAccessibleDescription("Is required."));
-    expect(duration).toHaveFocus();
+    await vi.waitFor(() => expect(duration).toHaveFocus());
     expect(api.calls(CREATE_SERVICE)[0]!.body).not.toHaveProperty("description");
     expect(api.calls(CREATE_SERVICE)[0]!.body).toMatchObject({ durationMinutes: "" });
   });

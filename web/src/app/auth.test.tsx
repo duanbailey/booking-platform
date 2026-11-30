@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { session } from "@/entities/session";
 import { expectNoAxeViolations } from "../test/axe";
 import { apiError, me, pending, token, always, mockApi as baseMockApi, type Answer } from "../test/api";
@@ -91,7 +91,7 @@ describe("login", () => {
     await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
     expect(email).toHaveAccessibleDescription("Is required.");
     expect(screen.getByLabelText("Password")).toHaveAccessibleDescription("Is required.");
-    expect(email).toHaveFocus();
+    await vi.waitFor(() => expect(email).toHaveFocus());
   });
 
   it("shows the shared message for other errors", async () => {
@@ -180,7 +180,7 @@ describe("sign up", () => {
     const confirm = screen.getByLabelText("Confirm password");
     await waitFor(() => expect(confirm).toHaveAttribute("aria-invalid", "true"));
     expect(confirm).toHaveAccessibleDescription("The passwords don't match.");
-    expect(confirm).toHaveFocus();
+    await vi.waitFor(() => expect(confirm).toHaveFocus());
     expect(api.calls(REGISTER)).toHaveLength(0);
   });
 
@@ -197,7 +197,7 @@ describe("sign up", () => {
 
     const password = screen.getByLabelText("Password");
     await waitFor(() => expect(password).toHaveAccessibleDescription("Must be 8-128 characters."));
-    expect(password).toHaveFocus();
+    await vi.waitFor(() => expect(password).toHaveFocus());
     expect(screen.getByLabelText("Confirm password")).not.toHaveAttribute("aria-invalid");
     expect(api.calls(REGISTER)[0]!.body).not.toHaveProperty("confirmPassword");
   });

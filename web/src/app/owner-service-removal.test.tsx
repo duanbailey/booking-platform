@@ -60,7 +60,7 @@ describe("removing a service", () => {
 
     const ask = screen.getByRole("region", { name: /^Remove Haircut\?/ });
     expect(ask).toHaveTextContent("Remove Haircut? Customers can no longer book it, and it can't be brought back. Past bookings keep it.");
-    expect(within(ask).getByText(/^Remove Haircut\?/)).toHaveFocus();
+    await vi.waitFor(() => expect(within(ask).getByText(/^Remove Haircut\?/)).toHaveFocus());
     await user.click(within(ask).getByRole("button", { name: "Keep Haircut" }));
 
     expect(screen.queryByRole("region")).not.toBeInTheDocument();

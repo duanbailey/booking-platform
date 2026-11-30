@@ -150,7 +150,7 @@ describe("weekly hours", () => {
     await screen.findByRole("heading", { level: 1 });
 
     await user.click(within(day("Tuesday")).getByRole("button", { name: "Add hours on Tuesday" }));
-    expect(within(row("Tuesday", 1)).getByLabelText("From")).toHaveFocus();
+    await vi.waitFor(() => expect(within(row("Tuesday", 1)).getByLabelText("From")).toHaveFocus());
     await setTime(user, within(row("Tuesday", 1)).getByLabelText("From"), "08:30");
     await setTime(user, within(row("Tuesday", 1)).getByLabelText("To"), "11:00");
     await setTime(user, within(row("Wednesday", 1)).getByLabelText("To"), "15:00");
@@ -175,7 +175,7 @@ describe("weekly hours", () => {
 
     await user.click(within(row("Wednesday", 1)).getByRole("button", { name: "Remove Wednesday, hours 1" }));
 
-    expect(within(day("Wednesday")).getByRole("button", { name: "Add hours on Wednesday" })).toHaveFocus();
+    await vi.waitFor(() => expect(within(day("Wednesday")).getByRole("button", { name: "Add hours on Wednesday" })).toHaveFocus());
     expect(day("Wednesday")).toHaveTextContent("Not available");
     await user.click(screen.getByRole("button", { name: "Save weekly hours" }));
     await screen.findByRole("status");
@@ -224,7 +224,7 @@ describe("weekly hours", () => {
     const to = within(row("Friday", 1)).getByLabelText("To");
     expect(to).toHaveAccessibleDescription("Enter a time.");
     expect(to).toHaveAttribute("aria-invalid", "true");
-    expect(to).toHaveFocus();
+    await vi.waitFor(() => expect(to).toHaveFocus());
     expect(api.calls(SET_WEEKLY)).toHaveLength(0);
   });
 
@@ -371,7 +371,7 @@ describe("date exceptions", () => {
     await user.click(within(form).getByRole("radio", { name: "Different hours" }));
     expect(form).toHaveTextContent("An appointment must fit inside one set of hours");
     const hours = within(form).getByRole("group", { name: "Hours 1" });
-    expect(within(hours).getByLabelText("From")).toHaveFocus();
+    await vi.waitFor(() => expect(within(hours).getByLabelText("From")).toHaveFocus());
     await setTime(user, within(hours).getByLabelText("From"), "10:00");
     await setTime(user, within(hours).getByLabelText("To"), "13:00");
     await user.click(within(form).getByRole("button", { name: "Save exception" }));
@@ -454,7 +454,7 @@ describe("date exceptions", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add a date exception" })).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Add a date exception" })).toHaveFocus());
     expect(api.calls(XMAS)).toHaveLength(0);
   });
 
@@ -469,7 +469,7 @@ describe("date exceptions", () => {
     await user.click(within(form).getByRole("button", { name: "Save exception" }));
 
     expect(within(form).getByLabelText("Date")).toHaveAccessibleDescription("Enter a date.");
-    expect(within(form).getByLabelText("Date")).toHaveFocus();
+    await vi.waitFor(() => expect(within(form).getByLabelText("Date")).toHaveFocus());
     expect(within(within(form).getByRole("group", { name: "Hours 1" })).getByLabelText("From"))
       .toHaveAccessibleDescription("Enter a time.");
     expect(api.calls(XMAS)).toHaveLength(0);
@@ -518,7 +518,7 @@ describe("date exceptions", () => {
 
     expect(screen.queryByRole("region", { name: /cancels these bookings/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add a date exception" })).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Add a date exception" })).toHaveFocus());
     expect(api.calls(XMAS)).toHaveLength(1);
   });
 
