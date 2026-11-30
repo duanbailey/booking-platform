@@ -1,4 +1,5 @@
-// T43: the CloudFront Function on the app's default behaviour (spa-rewrite.js). Run with `node --test infra/functions`.
+// T43: the CloudFront Function on the app's default behaviour (spa-rewrite.js). Run with `node --test infra/functions/spa-rewrite.test.mjs`
+// (Node 22, as in CI, takes test files, not a directory).
 // The file is CloudFront Functions code (no modules), so it is evaluated here in a sandbox and its handler called.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
