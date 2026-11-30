@@ -4,6 +4,7 @@ using BookingPlatform.Api.Authorization;
 using BookingPlatform.Api.Data;
 using BookingPlatform.Api.Errors;
 using BookingPlatform.Api.Events;
+using BookingPlatform.Api.Paging;
 using BookingPlatform.Api.Validation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,10 @@ public sealed record CreateOwnerRequest(
     [Required, BusinessName] string BusinessName,
     [Required, IanaTimeZone] string BusinessTimeZone);
 
+/// <summary>A row of GET /v1/admin/owners (OwnerSummary in specs/04-api.openapi.yaml).</summary>
+public sealed record OwnerSummaryResponse(
+    Guid BusinessId, string BusinessName, Guid OwnerUserId, string OwnerName, string OwnerEmail, bool InvitePending);
+
 /// <summary>
 /// Admin operations (specs/07-nfr.md: an admin can create owners and resend an owner's
 /// invite, and nothing else). The admin role itself is granted only by the operator
@@ -28,6 +33,31 @@ public sealed class AdminController(
     BookingDbContext db, AccessResolver access, OutboxWriter outbox, TimeProvider time) : ControllerBase
 {
     private const int MySqlDuplicateKey = 1062;
+
+    /// <summary>
+    /// T42 (decided 2026-11-30): every business with its owner, newest first (created_at, then id,
+    /// both descending), so an admin can find an owner whose invite to resend; invitePending as
+    /// getStaff: the account has no password yet. A plain read.
+    /// </summary>
+    [HttpGet("owners")]
+    public async Task<Page<OwnerSummaryResponse>> ListOwners([FromQuery] PageQuery page, CancellationToken ct)
+    {
+        if (!await access.IsAdminAsync(User.GetUserId(), ct)) throw ApiException.Forbidden();
+        var after = page.AfterStartId(StartIdList.Owners);
+
+        var businesses = after is null
+            ? db.Businesses
+            : db.Businesses.FromSql(
+                $"SELECT * FROM businesses WHERE created_at < {after.Start} OR (created_at = {after.Start} AND id < {after.Id})");
+        var rows = await (from b in businesses.AsNoTracking()
+                          join u in db.Users on b.OwnerUserId equals u.Id
+                          orderby b.CreatedAt descending, b.Id descending
+                          select new { b.Id, b.Name, b.CreatedAt, OwnerId = u.Id, OwnerName = u.Name, u.Email, NoPassword = u.PasswordHash == null })
+            .Take(page.Limit + 1).ToListAsync(ct);
+
+        return PageBuilder.From(rows, page.Limit, r => new StartIdCursor(r.CreatedAt, r.Id).Encode(StartIdList.Owners),
+            r => new OwnerSummaryResponse(r.Id, r.Name, r.OwnerId, r.OwnerName, r.Email, r.NoPassword));
+    }
 
     /// <summary>
     /// Story "Admin creates an owner and their business". A new email gets an account

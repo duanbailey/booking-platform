@@ -253,7 +253,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Businesses and their owners
+         * @description Admin only (403 `Forbidden` otherwise; added 2026-11-30, T42): every
+         *     business with its owner, so an admin can find an owner whose invite
+         *     to resend (resendInvite takes the owner's `ownerUserId`). Newest
+         *     first: by the business's creation time, then businessId, both
+         *     descending. A plain read, without locks.
+         */
+        get: operations["listOwners"];
         put?: never;
         /**
          * Create a business and its owner
@@ -1137,6 +1145,16 @@ export interface components {
             /** @description When the owner removed the service (removeService, T39a), or null. */
             removedAt: components["schemas"]["UtcTimestamp"] | null;
         };
+        OwnerSummary: {
+            businessId: components["schemas"]["Id"];
+            businessName: components["schemas"]["BusinessName"];
+            ownerUserId: components["schemas"]["Id"];
+            /** @description The owner account's display name. */
+            ownerName: string;
+            ownerEmail: components["schemas"]["Email"];
+            /** @description The owner account has no password yet, so its invite can be resent. */
+            invitePending: boolean;
+        };
         StaffSummary: {
             staffId: components["schemas"]["Id"];
             /** @description The staff member's display name. */
@@ -1859,6 +1877,35 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listOwners: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `nextCursor`. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of businesses and owners. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBase"] & {
+                        items?: components["schemas"]["OwnerSummary"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     createOwner: {

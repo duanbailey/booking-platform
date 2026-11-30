@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { acceptInviteRoute } from "@/pages/accept-invite";
+import { adminOwnersRoute, newOwnerRoute } from "@/pages/admin-owners";
 import { bookingDetailRoute } from "@/pages/booking-detail";
 import { businessRoute } from "@/pages/business";
 import { businessSettingsRoute } from "@/pages/business-settings";
@@ -57,6 +58,8 @@ export const routes: RouteObject[] = [
         staffAvailabilityRoute, staffTimeOffRoute,
         // Bookings for staff (their own) and the owner (all) (T41).
         manageBookingsRoute, manageBookRoute, manageBookingRoute, manageRescheduleRoute,
+        // The admin's screens (T42).
+        adminOwnersRoute, newOwnerRoute,
       ],
     },
   ]),

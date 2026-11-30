@@ -474,6 +474,35 @@ paths:
 
   # ---------------------------------------------------------------- Admin
   /v1/admin/owners:
+    get:
+      tags: [Admin]
+      operationId: listOwners
+      summary: Businesses and their owners
+      description: |
+        Admin only (403 `Forbidden` otherwise; added 2026-11-30, T42): every
+        business with its owner, so an admin can find an owner whose invite
+        to resend (resendInvite takes the owner's `ownerUserId`). Newest
+        first: by the business's creation time, then businessId, both
+        descending. A plain read, without locks.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of businesses and owners.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageBase'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/OwnerSummary' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [Admin]
       operationId: createOwner
@@ -2119,6 +2148,20 @@ components:
                 - type: 'null'
 
     # ------------------------------------------------------------ Staff
+    OwnerSummary:
+      type: object
+      required: [businessId, businessName, ownerUserId, ownerName, ownerEmail, invitePending]
+      properties:
+        businessId: { $ref: '#/components/schemas/Id' }
+        businessName: { $ref: '#/components/schemas/BusinessName' }
+        ownerUserId: { $ref: '#/components/schemas/Id' }
+        ownerName:
+          description: The owner account's display name.
+          type: string
+        ownerEmail: { $ref: '#/components/schemas/Email' }
+        invitePending:
+          description: The owner account has no password yet, so its invite can be resent.
+          type: boolean
     StaffSummary:
       type: object
       required: [staffId, name]

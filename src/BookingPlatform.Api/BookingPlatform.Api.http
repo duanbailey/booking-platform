@@ -79,9 +79,14 @@ Content-Type: application/json
   "businessTimeZone": "America/New_York"
 }
 
+### Businesses and their owners, newest first (T42): admin only, 403 otherwise. ownerUserId is the ID resend
+### takes; invitePending says whether the owner has set a password yet. Pass nextCursor as ?cursor= for more.
+GET {{BookingPlatform.Api_HostAddress}}/v1/admin/owners?limit=50
+Authorization: Bearer {{login.response.body.accessToken}}
+
 ### Resend an invite (T7): an admin for an owner, or an owner for their staff. 204; 422 InviteNotPending
-### once the account has a password; 404 for anyone else. Put the invited user's ID here (GET /v1/me as them,
-### or SELECT id FROM users WHERE email = 'olive@example.test').
+### once the account has a password; 404 for anyone else. Put the invited user's ID here: an owner's
+### ownerUserId from GET /v1/admin/owners above, a staff member's userId from GET /v1/staff/{staffId}.
 @invitedUserId = 00000000-0000-0000-0000-000000000000
 POST {{BookingPlatform.Api_HostAddress}}/v1/users/{{invitedUserId}}/resend-invite
 Authorization: Bearer {{login.response.body.accessToken}}

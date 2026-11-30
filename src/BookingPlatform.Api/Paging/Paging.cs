@@ -108,6 +108,8 @@ public enum StartIdList
     TimeOff,
     /// <summary>GET /v1/businesses/{id}/time-zone-changes: (changedAt, id), newest first (T22).</summary>
     TimeZoneChanges,
+    /// <summary>GET /v1/admin/owners: (business created_at, id), newest first (T42).</summary>
+    Owners,
 }
 
 /// <summary>

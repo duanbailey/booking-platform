@@ -11,6 +11,7 @@ import { Page } from "@/shared/ui/Page";
 // their own bookings (not a directory).
 // T40: the Staff section links to the user's own availability and time off, for each business they work at.
 // T41: and to their bookings and booking for a customer; the Owner section to all bookings and booking for a customer.
+// T42: the Admin section links to the owners list and the add form.
 
 interface HomeData {
   /** Businesses from the customer's bookings, by name; empty for a user who isn't a customer. */
@@ -44,11 +45,21 @@ async function customerBusinesses(user: Me | null, signal: AbortSignal): Promise
 }
 
 const sections: { role: keyof Roles; heading: string; text: string }[] = [
-  { role: "admin", heading: "Admin", text: "Create owners and their businesses." },
+  { role: "admin", heading: "Admin", text: "Create owners and their businesses, and resend their invites." },
   { role: "owner", heading: "Owner", text: "Manage your business, its services and its staff." },
   { role: "staff", heading: "Staff", text: "See your schedule and manage your availability and time off." },
   { role: "customer", heading: "Customer", text: "Book appointments and manage your bookings." },
 ];
+
+/** T42: the admin's screens (specs/09-ui.md "Admin"). */
+function AdminLinks() {
+  return (
+    <ul>
+      <li><Link to="/admin/owners">Owners</Link></li>
+      <li><Link to="/admin/owners/new">Add an owner</Link></li>
+    </ul>
+  );
+}
 
 /** T38, T39: the owner's business page and screens (specs/09-ui.md "Home"). */
 function OwnerLinks({ businessId }: { businessId: string }) {
@@ -104,6 +115,7 @@ function HomePage() {
   if (!user) return null;
   const roles = rolesOf(user);
   const extra: Partial<Record<keyof Roles, ReactNode>> = {
+    admin: <AdminLinks />,
     owner: user.ownedBusinessId && <OwnerLinks businessId={user.ownedBusinessId} />,
     staff: <StaffLinks staff={user.staff} names={data.staffBusinessNames} />,
     customer: <CustomerLinks businesses={data.businesses} />,

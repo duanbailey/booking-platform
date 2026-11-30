@@ -44,7 +44,7 @@ The API checks these links on every request, so a change (e.g. a staff member re
 
 "Their own" for staff means the staff row is theirs. R4 refusals for customers are business-rule errors, not authorization errors.
 
-An admin can create owner accounts and resend an owner's invite (see `specs/02-requirements.md`), and nothing else. Being an admin grants no access inside any business: an admin sees a business's bookings, availability, staff and settings only if they are also its owner or staff. The admin role cannot be granted or revoked through the API.
+An admin can create owner accounts and resend an owner's invite (see `specs/02-requirements.md`; to find the owner, an admin lists businesses with their owners, `listOwners`, added for T42 on 2026-11-30), and nothing else. Being an admin grants no access inside any business: an admin sees a business's bookings, availability, staff and settings only if they are also its owner or staff. The admin role cannot be granted or revoked through the API.
 
 ## Responses
 
