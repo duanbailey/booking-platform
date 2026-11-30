@@ -22,7 +22,8 @@ public sealed record CreateBookingRequest(
     bool OverrideMinimumNotice,
     ConfirmRequest? Confirm);
 
-public sealed record BookingCustomer(Guid UserId, string Name, string Email);
+/// <summary>The booking's customer; TimeZone is theirs, so staff screens can show both zones (R2, T41).</summary>
+public sealed record BookingCustomer(Guid UserId, string Name, string Email, string TimeZone);
 
 /// <summary>The Booking schema. Times are UTC; clients show both time zones (R2).</summary>
 public sealed record BookingResponse(
@@ -150,7 +151,7 @@ public sealed class BookingsController(
         var (service, business, staff) = (target.Service, target.Business, target.Staff);
         // Read now, under its lock, so nothing can fail between the commit and the response.
         var customer = await db.Users.AsNoTracking().Where(u => u.Id == customerId)
-            .Select(u => new BookingCustomer(u.Id, u.Name, u.Email)).SingleAsync(ct);
+            .Select(u => new BookingCustomer(u.Id, u.Name, u.Email, u.TimeZone)).SingleAsync(ct);
         if (staff.RemovedAt is not null) throw ApiException.SlotUnavailable(); // removed staff get no slots
         if (!await db.StaffServices.AnyAsync(l => l.StaffId == staffId && l.ServiceId == serviceId, ct))
             throw ApiException.StaffNotAssignedToService();

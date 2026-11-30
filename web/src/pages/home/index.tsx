@@ -10,6 +10,7 @@ import { Page } from "@/shared/ui/Page";
 // T37: the Customer section links to My bookings and lists the businesses the customer has bookings with, from
 // their own bookings (not a directory).
 // T40: the Staff section links to the user's own availability and time off, for each business they work at.
+// T41: and to their bookings and booking for a customer; the Owner section to all bookings and booking for a customer.
 
 interface HomeData {
   /** Businesses from the customer's bookings, by name; empty for a user who isn't a customer. */
@@ -58,17 +59,21 @@ function OwnerLinks({ businessId }: { businessId: string }) {
       <li><Link to="/business/time-zone">Time zone</Link></li>
       <li><Link to="/business/services">Services</Link></li>
       <li><Link to="/business/staff">Staff</Link></li>
+      <li><Link to={`/manage/${businessId}/bookings`}>All bookings</Link></li>
+      <li><Link to={`/manage/${businessId}/book`}>Book for a customer</Link></li>
     </ul>
   );
 }
 
-/** T40: the staff member's own availability and time off, naming the business when they work at several. */
+/** T40, T41: the staff member's bookings, availability and time off, naming the business when they work at several. */
 function StaffLinks({ staff, names }: { staff: Me["staff"]; names: Record<string, string> }) {
   return (
     <ul>
       {staff.flatMap((s) => {
         const at = names[s.businessId] ? ` at ${names[s.businessId]}` : "";
         return [
+          <li key={`${s.staffId}-bookings`}><Link to={`/manage/${s.businessId}/bookings`}>Your bookings{at}</Link></li>,
+          <li key={`${s.staffId}-book`}><Link to={`/manage/${s.businessId}/book`}>Book for a customer{at}</Link></li>,
           <li key={`${s.staffId}-availability`}><Link to={`/staff/${s.staffId}/availability`}>Your availability{at}</Link></li>,
           <li key={`${s.staffId}-time-off`}><Link to={`/staff/${s.staffId}/time-off`}>Your time off{at}</Link></li>,
         ];

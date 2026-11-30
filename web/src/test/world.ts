@@ -25,7 +25,7 @@ export const staffPage = {
 export function booking(id: string, startUtc: string, endUtc: string, over: Record<string, unknown> = {}) {
   return {
     id, businessId: "b1", businessTimeZone: "America/New_York", serviceId: "svc1", staffId: "s1",
-    customer: { userId: "u9", name: "Cara Customer", email: "cara@example.test" }, startUtc, endUtc,
+    customer: { userId: "u9", name: "Cara Customer", email: "cara@example.test", timeZone: "America/New_York" }, startUtc, endUtc,
     status: "Confirmed", cancelledAt: null, cancellationReason: null, ...over,
   };
 }

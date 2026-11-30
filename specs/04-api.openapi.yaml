@@ -2249,11 +2249,14 @@ components:
         staffId: { $ref: '#/components/schemas/Id' }
         customer:
           type: object
-          required: [userId, name, email]
+          required: [userId, name, email, timeZone]
           properties:
             userId: { $ref: '#/components/schemas/Id' }
             name: { type: string }
             email: { $ref: '#/components/schemas/Email' }
+            timeZone:
+              $ref: '#/components/schemas/IanaTimeZone'
+              description: The customer's own zone, so staff screens show both zones (R2; T41, decided 2026-11-30).
         startUtc: { $ref: '#/components/schemas/UtcTimestamp' }
         endUtc: { $ref: '#/components/schemas/UtcTimestamp' }
         status: { $ref: '#/components/schemas/BookingStatus' }

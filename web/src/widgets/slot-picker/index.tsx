@@ -12,16 +12,28 @@ export { loadSlotRange, refusalMessage, refusals, type SlotRangeData } from "./m
 // The slot picker (T36, shared with T37's reschedule): the date range with Earlier and Later (ADR 0005), and the
 // slots grouped by the business's local date, with "Your time" when the viewer's zone differs (R2).
 
+interface SlotRangeProps {
+  business: Business;
+  range: SlotRangeData;
+  children: ReactNode;
+  /** More fields of the same form, before the dates (T41: the service and the notice override). */
+  fields?: ReactNode;
+  /** The page's other query parameters, kept by Earlier and Later (T41). */
+  query?: Record<string, string>;
+}
+
 /** The business's zone note and the date range form with Earlier and Later, then `children`. */
-export function SlotRange({ business, range, children }: { business: Business; range: SlotRangeData; children: ReactNode }) {
+export function SlotRange({ business, range, children, fields: extra, query = {} }: SlotRangeProps) {
   const { from, to, rangeError } = range;
   const length = Math.max(rangeDays(from, to), 1);
   const fields = rangeError?.code === "RangeTooLong" ? { to: "The maximum range is 30 days." } : fieldErrors(rangeError);
-  const shift = (days: number) => `?from=${addDays(from, days)}&to=${addDays(to, days)}`;
+  const kept = Object.entries(query).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}&`).join("");
+  const shift = (days: number) => `?${kept}from=${addDays(from, days)}&to=${addDays(to, days)}`;
   return (
     <>
       <p>Times are in {business.timeZone}, the business's time zone.</p>
       <Form method="get" className={`${formStyles.form} ${styles.range}`} key={`${from}/${to}`}>
+        {extra}
         <TextField label="From" name="from" type="date" autoComplete="off" defaultValue={from} error={fields.from} />
         <TextField label="To" name="to" type="date" autoComplete="off" defaultValue={to} error={fields.to} />
         <button type="submit">Show times</button>

@@ -17,14 +17,15 @@ export interface SlotRangeData {
 
 /**
  * The slots for the page URL's ?from=&to= (default: today and the next 6 days in the business's zone, decided
- * 2026-11-27), only `staffId`'s when given. A refused range is returned, not thrown, so the page can show it.
+ * 2026-11-27), only `staffId`'s when given, and those inside the minimum notice too when `ignoreMinimumNotice` (T41:
+ * the R3 override). A refused range is returned, not thrown, so the page can show it.
  */
 export async function loadSlotRange(
-  serviceId: string, business: Business, url: URL, signal: AbortSignal, staffId?: string,
+  serviceId: string, business: Business, url: URL, signal: AbortSignal, staffId?: string, ignoreMinimumNotice = false,
 ): Promise<SlotRangeData> {
   const from = url.searchParams.get("from") || todayIn(business.timeZone);
   const to = url.searchParams.get("to") || addDays(from, 6);
-  const staff = staffId ? `&staffId=${encodeURIComponent(staffId)}` : "";
+  const staff = (staffId ? `&staffId=${encodeURIComponent(staffId)}` : "") + (ignoreMinimumNotice ? "&ignoreMinimumNotice=true" : "");
   try {
     const answer = await session.authFetch<{ slots: Slot[] }>(
       `/v1/services/${encodeURIComponent(serviceId)}/slots?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${staff}`,

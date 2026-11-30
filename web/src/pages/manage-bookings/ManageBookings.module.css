@@ -1,0 +1,25 @@
+/* T41: the business's bookings. */
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.filter button {
+  margin-bottom: var(--space-4);
+}
+
+.list {
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.list p {
+  margin: 0 0 var(--space-1);
+}

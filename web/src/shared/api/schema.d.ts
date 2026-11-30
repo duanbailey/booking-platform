@@ -1218,6 +1218,8 @@ export interface components {
                 userId: components["schemas"]["Id"];
                 name: string;
                 email: components["schemas"]["Email"];
+                /** @description The customer's own zone, so staff screens show both zones (R2; T41, decided 2026-11-30). */
+                timeZone: components["schemas"]["IanaTimeZone"];
             };
             startUtc: components["schemas"]["UtcTimestamp"];
             endUtc: components["schemas"]["UtcTimestamp"];

@@ -7,6 +7,10 @@ import { changePasswordRoute } from "@/pages/change-password";
 import { forgotPasswordRoute } from "@/pages/forgot-password";
 import { homeRoute } from "@/pages/home";
 import { loginRoute } from "@/pages/login";
+import { manageBookRoute } from "@/pages/manage-book";
+import { manageBookingRoute } from "@/pages/manage-booking";
+import { manageBookingsRoute } from "@/pages/manage-bookings";
+import { manageRescheduleRoute } from "@/pages/manage-reschedule";
 import { myBookingsRoute } from "@/pages/my-bookings";
 import { notFoundRoute } from "@/pages/not-found";
 import { ownerServicesRoute } from "@/pages/owner-services";
@@ -51,6 +55,8 @@ export const routes: RouteObject[] = [
         ownerStaffRoute, staffMemberRoute,
         // Staff for themselves, the owner for any member (T40).
         staffAvailabilityRoute, staffTimeOffRoute,
+        // Bookings for staff (their own) and the owner (all) (T41).
+        manageBookingsRoute, manageBookRoute, manageBookingRoute, manageRescheduleRoute,
       ],
     },
   ]),

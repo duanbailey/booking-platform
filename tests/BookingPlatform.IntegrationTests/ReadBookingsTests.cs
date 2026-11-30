@@ -96,6 +96,11 @@ public class ReadBookingsTests(ApiFixture fixture) : IClassFixture<ApiFixture>
             Assert.Equal("Cara Customer", body.GetProperty("customer").GetProperty("name").GetString());
             Assert.Equal(shop.CustomerId, body.GetProperty("customer").GetProperty("userId").GetGuid());
             Assert.EndsWith("@example.test", body.GetProperty("customer").GetProperty("email").GetString());
+            // T41: the customer's own zone, so staff screens can show both zones (R2).
+            Assert.Equal(
+                ["email", "name", "timeZone", "userId"],
+                body.GetProperty("customer").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+            Assert.Equal("Europe/London", body.GetProperty("customer").GetProperty("timeZone").GetString());
         }
     }
 

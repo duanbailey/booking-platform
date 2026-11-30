@@ -1,4 +1,4 @@
-import { session } from "@/entities/session";
+import { notFoundError, session } from "@/entities/session";
 import { ApiError } from "@/shared/api/client";
 import type { Business, StaffDetails } from "@/shared/api/pages";
 
@@ -17,9 +17,7 @@ export interface StaffMember {
   business: Business;
 }
 
-const notFound = () => new ApiError({
-  status: 404, code: "NotFound", message: "Not your staff row.", rule: null, details: {}, correlationId: undefined,
-});
+const notFound = () => notFoundError("Not your staff row.");
 
 export async function loadStaffMember(staffId: string, signal: AbortSignal): Promise<StaffMember> {
   await session.start();

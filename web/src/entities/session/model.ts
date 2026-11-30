@@ -172,15 +172,33 @@ export const session = {
  * The business the logged-in user owns, for the owner's screens (T38); a user who owns none gets NotFound, as the
  * API answers for anything the caller may not see (specs/09-ui.md "Errors").
  */
+/** A NotFound error for a page the user may not see, shown as the API's 404 would be (specs/09-ui.md "Errors"). */
+export function notFoundError(message: string): ApiError {
+  return new ApiError({ status: 404, code: "NotFound", message, rule: null, details: {}, correlationId: undefined });
+}
+
 export async function ownedBusinessId(): Promise<string> {
   await session.start();
   const id = state.user?.ownedBusinessId;
-  if (!id) {
-    throw new ApiError({
-      status: 404, code: "NotFound", message: "Not an owner.", rule: null, details: {}, correlationId: undefined,
-    });
-  }
+  if (!id) throw notFoundError("Not an owner.");
   return id;
+}
+
+/** The user's place in a business (T41): its owner, its staff (their staff row), or both. */
+export interface BusinessRole {
+  owner: boolean;
+  /** The user's active staff row in the business, or null. */
+  staffId: string | null;
+}
+
+/** The user's role in `businessId`; NotFound when they are neither its owner nor its staff. */
+export async function businessRole(businessId: string): Promise<BusinessRole> {
+  await session.start();
+  const user = state.user;
+  const owner = Boolean(user) && user!.ownedBusinessId === businessId;
+  const staffId = user?.staff.find((s) => s.businessId === businessId)?.staffId ?? null;
+  if (!owner && staffId === null) throw notFoundError("Neither owner nor staff of this business.");
+  return { owner, staffId };
 }
 
 export interface Roles {

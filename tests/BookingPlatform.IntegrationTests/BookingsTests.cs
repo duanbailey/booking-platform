@@ -144,6 +144,7 @@ public class BookingsTests(FrozenClockApiFixture fixture) : IClassFixture<Frozen
         Assert.Equal(shop.CustomerId, customer.GetProperty("userId").GetGuid());
         Assert.Equal("Cara Customer", customer.GetProperty("name").GetString());
         Assert.Equal(shop.CustomerEmail, customer.GetProperty("email").GetString());
+        Assert.Equal("Europe/London", customer.GetProperty("timeZone").GetString()); // T41: R2, for staff screens
 
         // Stored Confirmed at version 1 (T14 note), with the buffers snapshotted (ADR 0004).
         var row = (await fixture.Sql.RowAsync("SELECT * FROM bookings WHERE id = @id", new { id }))!;

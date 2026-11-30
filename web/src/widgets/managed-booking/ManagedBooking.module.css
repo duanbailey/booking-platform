@@ -1,0 +1,7 @@
+/* T41: the R3 override option. */
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
