@@ -186,6 +186,8 @@ describe('booking emails', () => {
       ['TimeOff', 'Your booking was cancelled because Sam Staff is no longer available at that time.', 'This booking was cancelled because you are no longer available at that time.'],
       ['AvailabilityChanged', 'Your booking was cancelled because Sam Staff is no longer available at that time.', 'This booking was cancelled because you are no longer available at that time.'],
       ['StaffRemoved', 'Your booking was cancelled because Sam Staff is no longer available at Cut & Dry.', 'You were removed as staff at Cut & Dry, so this booking was cancelled.'],
+      // T39a: the owner removed the service.
+      ['ServiceRemoved', 'Your booking was cancelled because Cut & Dry no longer offers Haircut.', 'This booking was cancelled because Cut & Dry no longer offers Haircut.'],
     ];
 
     it.each(wording)('%s: emails the customer and the staff member with wording by reason', async (reason, toCustomerLine, toStaffLine) => {

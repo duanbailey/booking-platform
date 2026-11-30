@@ -157,6 +157,19 @@ And the owner is on the service creation form
 When the owner enters valid service creation details
 Then the service is created in their business.
 
+# Story: Owner removes a service (decided 2026-11-29, T39a).
+Scenario: Given the owner is logged in
+And a service has no bookings that have not started
+When the owner removes the service
+Then customers can no longer see or book it, slot generation no longer offers it, and its past bookings keep it.
+
+Scenario (R6): Given the owner is logged in
+And a service has bookings that have not started
+When the owner removes the service
+Then display a warning message listing those bookings to confirm
+And if confirmed, remove the service, cancel those bookings with the reason ServiceRemoved, and send cancellation notifications to all affected users
+And if not confirmed, nothing changes.
+
 # Story: Staff member has weekly recurring availability plus date exceptions.
 Scenario (R8): Given the staff member is logged in
 And the staff member is on the staff account page

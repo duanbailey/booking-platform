@@ -382,6 +382,7 @@ public class SchemaTests(TestDatabase database) : IClassFixture<TestDatabase>
     [InlineData("TimeOff")]
     [InlineData("AvailabilityChanged")]
     [InlineData("StaffRemoved")]
+    [InlineData("ServiceRemoved")] // T39a
     public async Task Cancelled_booking_accepts_every_cancellation_reason(string reason) // R4, R6
     {
         var fixture = await _sql.InsertBookingFixtureAsync();

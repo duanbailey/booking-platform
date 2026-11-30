@@ -93,7 +93,7 @@ public sealed class StaffController(
 
         var serviceIds = await (from l in db.StaffServices
                                 join s in db.Services on l.ServiceId equals s.Id
-                                where l.StaffId == staffId
+                                where l.StaffId == staffId && s.RemovedAt == null // T39a: links to removed services are unused
                                 orderby s.Name, s.Id
                                 select s.Id).ToListAsync(ct);
         return new StaffDetailsResponse(staffId, row.BusinessId, row.UserId, row.Name, row.RemovedAt, row.Email, row.NoPassword, serviceIds);
@@ -251,6 +251,10 @@ public sealed class StaffController(
         if (inBusiness != serviceIds.Count)
         {
             throw ApiException.ValidationFailed("serviceIds", "Every service must exist in the staff member's business.");
+        }
+        if (await db.Services.AnyAsync(s => serviceIds.Contains(s.Id) && s.RemovedAt != null, ct))
+        {
+            throw ApiException.ValidationFailed("serviceIds", "A removed service can't be assigned."); // T39a
         }
 
         await db.StaffServices.Where(l => l.StaffId == staffId).ExecuteDeleteAsync(ct);

@@ -2,8 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, RouteObject } from "react-router";
 import { Link, useFetcher, useLoaderData, useNavigate } from "react-router";
 import { ownedBusinessId, session } from "@/entities/session";
+import { RemoveWithConfirm, type RemoveAnswer, type RemoveRequest } from "@/features/confirm-affected";
 import { ApiError } from "@/shared/api/client";
-import type { Service } from "@/shared/api/pages";
+import type { components } from "@/shared/api/schema";
+import { allPages, pageQuery, type Business, type Page as ListPage, type Service, type Staff } from "@/shared/api/pages";
+import { formatRange } from "@/shared/lib/time";
 import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, TextAreaField, TextField, useFocusFirstInvalid, wholeNumberOrText } from "@/shared/ui/Field";
 import formStyles from "@/shared/ui/Form.module.css";
@@ -11,18 +14,39 @@ import { Page } from "@/shared/ui/Page";
 
 // T38: story "Owner defines services" (createService, updateService): add a service, or edit one sending only the
 // changed fields (a cleared description is null). Duration and buffer changes apply to new bookings only (ADR 0004).
+// T39a: story "Owner removes a service" (removeService, R6): Remove on the edit page, asked first, then the shared
+// confirm step listing the bookings it would cancel; a removed service's page says so and has no form.
 
-async function serviceLoader({ params, request }: LoaderFunctionArgs): Promise<Service | null> {
-  await ownedBusinessId();
-  if (!params.serviceId) return null;
-  return session.authFetch<Service>(`/v1/services/${encodeURIComponent(params.serviceId)}`, { signal: request.signal });
+type ServiceDetail = components["schemas"]["ServiceDetail"];
+
+interface ServiceFormData {
+  /** None when adding. */
+  service: ServiceDetail | null;
+  /** For the confirm step: the business's zone and staff names (only when editing). */
+  business: Business | null;
+  staffNames: Record<string, string>;
+}
+
+async function serviceLoader({ params, request }: LoaderFunctionArgs): Promise<ServiceFormData> {
+  const id = await ownedBusinessId();
+  if (!params.serviceId) return { service: null, business: null, staffNames: {} };
+  const signal = request.signal;
+  const [service, business, staff] = await Promise.all([
+    session.authFetch<ServiceDetail>(`/v1/services/${encodeURIComponent(params.serviceId)}`, { signal }),
+    session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal }),
+    allPages((cursor) => session.authFetch<ListPage<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, { signal })),
+  ]);
+  return { service, business, staffNames: Object.fromEntries(staff.map((s) => [s.staffId, s.name])) };
 }
 
 type SaveAnswer = { saved: Service; created: boolean } | { error: ApiError };
 
-async function saveAction({ params, request }: ActionFunctionArgs): Promise<SaveAnswer> {
+async function saveAction({ params, request }: ActionFunctionArgs): Promise<SaveAnswer | RemoveAnswer> {
   const businessId = await ownedBusinessId();
   const body = await request.json();
+  if (params.serviceId && (body as Partial<RemoveRequest>).intent === "remove") {
+    return removeService(params.serviceId, body as RemoveRequest, request.signal);
+  }
   try {
     if (params.serviceId) {
       const saved = await session.authFetch<Service>(`/v1/services/${encodeURIComponent(params.serviceId)}`, {
@@ -36,6 +60,18 @@ async function saveAction({ params, request }: ActionFunctionArgs): Promise<Save
     return { saved, created: true };
   } catch (error) {
     if (error instanceof ApiError) return { error };
+    throw error;
+  }
+}
+
+async function removeService(serviceId: string, sent: RemoveRequest, signal: AbortSignal): Promise<RemoveAnswer> {
+  try {
+    await session.authFetch(`/v1/services/${encodeURIComponent(serviceId)}/remove`, {
+      method: "POST", body: sent.confirm.length > 0 ? { confirm: { affectedBookingIds: sent.confirm } } : undefined, signal,
+    });
+    return { ...sent, done: true };
+  } catch (error) {
+    if (error instanceof ApiError) return { ...sent, error };
     throw error;
   }
 }
@@ -69,7 +105,19 @@ function bodyFrom(data: FormData, service: Service | null): Record<string, unkno
 }
 
 function ServiceFormPage() {
-  const service = useLoaderData<Service | null>();
+  const { service, business, staffNames } = useLoaderData<ServiceFormData>();
+  if (service?.removedAt) {
+    return (
+      <Page title={service.name}>
+        <p><Link to="/business/services">All services</Link></p>
+        <p>{service.name} has been removed. Customers can no longer book it.</p>
+      </Page>
+    );
+  }
+  return <ServiceForm key={service?.id ?? "new"} service={service} business={business} staffNames={staffNames} />;
+}
+
+function ServiceForm({ service, business, staffNames }: ServiceFormData) {
   const fetcher = useFetcher<SaveAnswer>();
   const navigate = useNavigate();
   const [nothingToSave, setNothingToSave] = useState(false);
@@ -116,6 +164,16 @@ function ServiceFormPage() {
           {busy ? "Saving…" : service ? "Save" : "Add service"}
         </button>
       </form>
+      {service && business && (
+        <RemoveWithConfirm
+          name={service.name}
+          question={`Remove ${service.name}? Customers can no longer book it, and it can't be brought back. Past bookings keep it.`}
+          intro={`Removing ${service.name} cancels these bookings, which have not started:`}
+          describe={(b) => `${formatRange(b.startUtc, b.endUtc, business.timeZone)} with ${staffNames[b.staffId] ?? "a staff member"}`}
+          note="Their customers and staff will be told."
+          done={{ to: "/business/services", message: `${service.name} has been removed.` }}
+        />
+      )}
     </Page>
   );
 }

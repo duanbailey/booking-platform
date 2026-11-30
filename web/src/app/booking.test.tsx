@@ -132,6 +132,17 @@ describe("business page", () => {
 });
 
 describe("slots page", () => {
+  it("says a removed service is no longer offered, without dates or slots (T39a)", async () => {
+    const calls = api({}, "America/New_York", { [SERVICE]: [always(() => json(200, { ...haircut, staff: [], removedAt: "2026-11-29T15:00:00Z" }))] });
+    renderApp(SLOTS_PAGE);
+
+    expect(await screen.findByText("Cut & Dry no longer offers Haircut.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All services at Cut & Dry" })).toHaveAttribute("href", "/b/b1");
+    expect(screen.queryByLabelText("From")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No open times/)).not.toBeInTheDocument();
+    expect(calls.calls(DEFAULT_SLOTS)).toHaveLength(0);
+  });
+
   it("shows the open slots for the next 7 days in the business's zone, grouped by date", async () => {
     const calls = api();
     renderApp(SLOTS_PAGE);

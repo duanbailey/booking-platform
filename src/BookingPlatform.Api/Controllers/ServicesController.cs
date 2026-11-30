@@ -2,11 +2,13 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using BookingPlatform.Api.Auth;
 using BookingPlatform.Api.Authorization;
+using BookingPlatform.Api.Bookings;
 using BookingPlatform.Api.Data;
 using BookingPlatform.Api.Errors;
 using BookingPlatform.Api.Paging;
 using BookingPlatform.Api.Validation;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookingPlatform.Api.Controllers;
@@ -24,15 +26,18 @@ public sealed record ServiceResponse(
 /// <summary>The StaffSummary schema.</summary>
 public sealed record StaffSummaryResponse(Guid StaffId, string Name);
 
-/// <summary>The ServiceDetail schema: the service and its assigned staff who are not removed.</summary>
+/// <summary>The ServiceDetail schema: the service, its assigned staff who are not removed, and when it was removed (T39a).</summary>
 public sealed record ServiceDetailResponse(
     Guid Id, Guid BusinessId, string Name, string? Description, int DurationMinutes,
-    int BufferBeforeMinutes, int BufferAfterMinutes, string Price, IReadOnlyList<StaffSummaryResponse> Staff)
+    int BufferBeforeMinutes, int BufferAfterMinutes, string Price, IReadOnlyList<StaffSummaryResponse> Staff, DateTime? RemovedAt)
 {
     public static ServiceDetailResponse From(Service s, IReadOnlyList<StaffSummaryResponse> staff) => new(
         s.Id, s.BusinessId, s.Name, s.Description, s.DurationMinutes, s.BufferBeforeMinutes, s.BufferAfterMinutes,
-        PriceAttribute.Format(s.Price), staff);
+        PriceAttribute.Format(s.Price), staff, s.RemovedAt);
 }
+
+/// <summary>POST /v1/services/{serviceId}/remove body, optional: the bookings shown in a previous 409 (R6).</summary>
+public sealed record RemoveServiceRequest(ConfirmRequest? Confirm);
 
 /// <summary>POST /v1/businesses/{businessId}/services body. Description is optional; blank means none.</summary>
 public sealed record CreateServiceRequest(
@@ -109,7 +114,7 @@ public sealed class UpdateServiceRequest : IValidatableObject
 /// </summary>
 [ApiController]
 [Route("v1")]
-public sealed class ServicesController(BookingDbContext db, TimeProvider time) : ControllerBase
+public sealed class ServicesController(BookingDbContext db, TimeProvider time, BookingCanceller canceller) : ControllerBase
 {
     /// <summary>
     /// A page of the business's services, ordered by name, then id. Names compare by the column's
@@ -127,7 +132,7 @@ public sealed class ServicesController(BookingDbContext db, TimeProvider time) :
             // Keyset: rows after the cursor in (name, id) order, compared by the columns' collation.
             : db.Services.FromSql(
                 $"SELECT * FROM services WHERE business_id = {businessId} AND (name > {after.Name} OR (name = {after.Name} AND id > {after.Id}))");
-        var fetched = await query.AsNoTracking()
+        var fetched = await query.Where(s => s.RemovedAt == null).AsNoTracking() // T39a: removed services are not listed
             .OrderBy(s => s.Name).ThenBy(s => s.Id)
             .Take(page.Limit + 1)
             .ToListAsync(ct);
@@ -189,9 +194,57 @@ public sealed class ServicesController(BookingDbContext db, TimeProvider time) :
         return await DetailAsync(serviceId, ct); // an untracked read: shows changes committed meanwhile
     }
 
+    /// <summary>
+    /// Owner only (story "Owner removes a service", R6; T39a, decided 2026-11-29). The service's Confirmed bookings
+    /// that have not started, with any staff member, go through the confirm pattern; on confirmation they are
+    /// cancelled with reason ServiceRemoved in the transaction that sets removed_at. The row stays (bookings and
+    /// history keep it; getService still answers); removing a removed service is a 200 no-op; no event for the
+    /// removal itself. Locks as the time zone change (ADR 0002): the owner's row FOR SHARE (cancelled_by references
+    /// it), the business row, then every staff row of the business in id order, since the bookings may be with any
+    /// of them; booking and reschedule read the service under their staff lock, so none can be made or moved to it
+    /// meanwhile. Every plain read comes after the locks, so its snapshot is current.
+    /// </summary>
+    [HttpPost("services/{serviceId:guid}/remove")]
+    public async Task<ServiceDetailResponse> Remove(
+        Guid serviceId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RemoveServiceRequest? request, CancellationToken ct)
+    {
+        var callerId = User.GetUserId();
+        // Before any lock, so a caller who may not do this never holds anyone up. A service never changes business.
+        var target = await (from s in db.Services join b in db.Businesses on s.BusinessId equals b.Id
+                            where s.Id == serviceId select new { s.BusinessId, b.OwnerUserId })
+            .SingleOrDefaultAsync(ct) ?? throw ApiException.NotFound();
+        Access.Require(canView: true, canAct: target.OwnerUserId == callerId);
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (await db.LockUsersAsync([(callerId, false)], ct) is not null) throw ApiException.Unauthenticated();
+        var business = await db.Businesses.FromSql($"SELECT * FROM businesses WHERE id = {target.BusinessId} FOR UPDATE").AsNoTracking().SingleAsync(ct);
+        // One statement: InnoDB locks them in (business_id, id) index order, i.e. by id.
+        await db.Database.SqlQuery<Guid>($"SELECT id AS Value FROM staff WHERE business_id = {target.BusinessId} ORDER BY id FOR UPDATE").ToListAsync(ct);
+
+        var service = await db.Services.AsNoTracking().SingleAsync(s => s.Id == serviceId, ct);
+        if (service.RemovedAt is not null) return await DetailAsync(serviceId, ct); // already removed: nothing to do
+
+        var now = time.GetUtcNow().UtcDateTime;
+        now = now.AddTicks(-(now.Ticks % 10)); // datetime(6): the response shows exactly what is stored
+        var affected = await db.Bookings.AsNoTracking()
+            .Where(b => b.ServiceId == serviceId && b.Status == BookingStatus.Confirmed && b.StartUtc > now)
+            .ToListAsync(ct);
+        ConfirmGate.Require(affected.Select(b => new AffectedBooking(b.Id, b.StaffId, b.StartUtc, b.EndUtc)).ToList(),
+            request?.Confirm?.AffectedBookingIds, "R6",
+            $"This service has {affected.Count} booking(s) that have not started; confirming removes it, cancels those bookings and notifies everyone affected.");
+
+        // R6: business-initiated, so the R4 window doesn't apply.
+        await canceller.CancelAsync(affected, business, callerId, ActorRole.Owner, CancellationReason.ServiceRemoved, now, ct);
+        await db.Services.Where(s => s.Id == serviceId).ExecuteUpdateAsync(s => s.SetProperty(x => x.RemovedAt, now), ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return await DetailAsync(serviceId, ct);
+    }
+
     private async Task<ServiceDetailResponse> DetailAsync(Guid serviceId, CancellationToken ct)
     {
         var service = Access.Found(await db.Services.AsNoTracking().SingleOrDefaultAsync(s => s.Id == serviceId, ct));
+        if (service.RemovedAt is not null) return ServiceDetailResponse.From(service, []); // T39a: its staff links are unused
         var staff = await (
                 from link in db.StaffServices
                 join s in db.Staff on link.StaffId equals s.Id

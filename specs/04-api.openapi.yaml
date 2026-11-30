@@ -720,7 +720,9 @@ paths:
       tags: [Services]
       operationId: listServices
       summary: Services offered by a business
-      description: Any signed-in user. Ordered by name (ignoring case and accents), then id.
+      description: |
+        Any signed-in user. Removed services are not listed (T39a). Ordered by
+        name (ignoring case and accents), then id.
       parameters:
         - $ref: '#/components/parameters/BusinessId'
         - $ref: '#/components/parameters/Limit'
@@ -780,7 +782,9 @@ paths:
       tags: [Services]
       operationId: getService
       summary: A service and its assigned staff
-      description: Any signed-in user.
+      description: |
+        Any signed-in user. A removed service is returned too, with
+        `removedAt` set, so past bookings keep its name (T39a).
       parameters:
         - $ref: '#/components/parameters/ServiceId'
       responses:
@@ -799,6 +803,7 @@ paths:
         Owner only. Duration and buffer changes affect new bookings and
         reschedules only; existing bookings keep their snapshot (R1, ADR 0004).
         Only the fields sent change; null is allowed only for description.
+        Allowed for a removed service too (decided 2026-11-29, T39a).
       parameters:
         - $ref: '#/components/parameters/ServiceId'
       requestBody:
@@ -827,6 +832,51 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /v1/services/{serviceId}/remove:
+    post:
+      tags: [Services]
+      operationId: removeService
+      summary: Remove a service (R6)
+      description: |
+        Owner only (decided 2026-11-29, T39a). Sets `removedAt`; the row is
+        kept, so bookings and history keep the service, and getService still
+        answers. A removed service is left out of listServices and getStaff,
+        gets no slots, can't be booked or rescheduled to (`SlotUnavailable`)
+        and can't be assigned to staff (setStaffServices answers 400); its
+        staff links are kept but unused. There is no restore.
+        Confirmed bookings of the service that have not started, with any
+        staff member, use the confirm pattern; on confirmation they are
+        cancelled with reason `ServiceRemoved` (a `BookingCancelled` per
+        booking; pending reminders are deleted, R9). A booking in progress is
+        not affected. The body is optional (none, empty or `{}` means not
+        confirmed). Removing a removed service is a 200 no-op returning its
+        original `removedAt`. No event is emitted for the removal itself.
+        Takes the locks of the time zone change (the owner's row, the
+        business row, every staff row of the business; ADR 0002). 404 only
+        for an unknown service, 403 for anyone but the owner.
+      parameters:
+        - $ref: '#/components/parameters/ServiceId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                confirm: { $ref: '#/components/schemas/Confirm' }
+      responses:
+        '200':
+          description: Service removed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ConfirmationRequired' }
+
   /v1/services/{serviceId}/slots:
     get:
       tags: [Slots]
@@ -846,7 +896,7 @@ paths:
         block's start (decided 2026-11-20).
         A `staffId` that is not a staff member of the service's business is
         404; a removed staff member, or one not assigned to the service, gets
-        no slots.
+        no slots. A removed service has no slots (T39a).
       parameters:
         - $ref: '#/components/parameters/ServiceId'
         - name: from
@@ -979,7 +1029,7 @@ paths:
         (whether or not its newest invite has expired), so the owner can
         resend it (resendInvite, with `userId`); `serviceIds` are the
         services the staff member performs, ordered as setStaffServices
-        answers them. A removed staff member is returned too, with
+        answers them, leaving out removed services (T39a). A removed staff member is returned too, with
         `removedAt` set (their services can be set before restoring them).
         A plain read, without locks. 404 only for an unknown staff member,
         403 for anyone but the business's owner, as removeStaff.
@@ -1041,8 +1091,8 @@ paths:
       summary: Replace the services a staff member performs
       description: |
         Owner only. Every service must belong to the staff member's business
-        (otherwise 400 `ValidationFailed` naming `serviceIds`, as for an unknown
-        or repeated ID). An empty list removes every service. Existing bookings
+        and not be removed (otherwise 400 `ValidationFailed` naming
+        `serviceIds`, as for an unknown or repeated ID; T39a). An empty list removes every service. Existing bookings
         are unaffected. Allowed for a removed staff member too, so services can
         be set before restoring them (decided 2026-11-19). The response lists the
         services ordered by name (ignoring case and accents), then id.
@@ -1371,7 +1421,8 @@ paths:
           business) or staff (with themselves as `staffId`); otherwise 403. It
           must belong to an existing account (otherwise 422 `CustomerNotFound`).
         - `startUtc` must be a start that slot generation would offer for this
-          staff member and service (R8); otherwise 422 `SlotUnavailable`.
+          staff member and service (R8); otherwise 422 `SlotUnavailable`
+          (also for a removed service, which has no slots; T39a).
         - `overrideMinimumNotice` is allowed for the owner and for staff booking
           with themselves as `staffId`; otherwise 403. It bypasses only R3 (R1,
           R8 and "not in the past" still apply) and is recorded in history.
@@ -1522,7 +1573,8 @@ paths:
           (`staffId` omitted or equal to the current one, otherwise 403).
         - Staff: their own booking, to a slot of their own.
         - Owner: any booking in the business, to any staff member.
-        - R3 and R8 apply to the new slot. `overrideMinimumNotice` is allowed
+        - R3 and R8 apply to the new slot; a booking of a removed service
+          can't be moved (`SlotUnavailable`, T39a). `overrideMinimumNotice` is allowed
           for the owner, and for staff when the booking is theirs both before
           and after the move; otherwise 403.
         - Buffers are snapshotted again from the service (ADR 0004); pending
@@ -2054,12 +2106,17 @@ components:
       allOf:
         - $ref: '#/components/schemas/Service'
         - type: object
-          required: [staff]
+          required: [staff, removedAt]
           properties:
             staff:
-              description: Assigned staff who are not removed, ordered by name (ignoring case and accents), then staffId.
+              description: Assigned staff who are not removed, ordered by name (ignoring case and accents), then staffId. Empty for a removed service, whose staff links are unused (T39a).
               type: array
               items: { $ref: '#/components/schemas/StaffSummary' }
+            removedAt:
+              description: When the owner removed the service (removeService, T39a), or null.
+              oneOf:
+                - $ref: '#/components/schemas/UtcTimestamp'
+                - type: 'null'
 
     # ------------------------------------------------------------ Staff
     StaffSummary:
@@ -2165,7 +2222,7 @@ components:
       enum: [Confirmed, Cancelled]
     CancellationReason:
       type: string
-      enum: [CustomerCancelled, BusinessCancelled, TimeOff, AvailabilityChanged, StaffRemoved]
+      enum: [CustomerCancelled, BusinessCancelled, TimeOff, AvailabilityChanged, StaffRemoved, ServiceRemoved]
     Booking:
       description: |
         Times are UTC. Clients show them in both the business's and the

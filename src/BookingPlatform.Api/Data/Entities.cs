@@ -130,6 +130,8 @@ public class Service
     public string? Description { get; set; }
     /// <summary>Display only; payments are a non-goal.</summary>
     public decimal Price { get; set; }
+    /// <summary>Set when the owner removes the service (T39a, R6); the row is kept and never restored.</summary>
+    public DateTime? RemovedAt { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
@@ -226,7 +228,7 @@ public static class OutboxMessageLimits
 
 public enum BookingStatus { Confirmed, Cancelled }
 
-public enum CancellationReason { CustomerCancelled, BusinessCancelled, TimeOff, AvailabilityChanged, StaffRemoved }
+public enum CancellationReason { CustomerCancelled, BusinessCancelled, TimeOff, AvailabilityChanged, StaffRemoved, ServiceRemoved }
 
 public class Booking
 {

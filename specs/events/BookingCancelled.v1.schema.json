@@ -18,7 +18,7 @@
         "customerId": { "$ref": "common.v1.schema.json#/$defs/id" },
         "slot": { "$ref": "common.v1.schema.json#/$defs/slot" },
         "cancelledBy": { "$ref": "common.v1.schema.json#/$defs/actor" },
-        "reason": { "enum": ["CustomerCancelled", "BusinessCancelled", "TimeOff", "AvailabilityChanged", "StaffRemoved"] }
+        "reason": { "enum": ["CustomerCancelled", "BusinessCancelled", "TimeOff", "AvailabilityChanged", "StaffRemoved", "ServiceRemoved"] }
       }
     }
   }

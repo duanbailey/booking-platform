@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, RouteObject } from "react-router";
-import { Link, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
+import { Link, useFetcher, useLoaderData, useLocation } from "react-router";
 import { ownedBusinessId, session } from "@/entities/session";
-import { affectedBookings, ConfirmAffected, listChanged } from "@/features/confirm-affected";
+import { RemoveWithConfirm, type RemoveRequest } from "@/features/confirm-affected";
 import { ApiError } from "@/shared/api/client";
 import { allPages, pageQuery, type Business, type Page as ListPage, type Service, type StaffDetails } from "@/shared/api/pages";
 import { formatRange } from "@/shared/lib/time";
@@ -37,7 +37,7 @@ async function memberLoader({ params, request }: LoaderFunctionArgs): Promise<Me
 type MemberRequest =
   | { intent: "resend"; key: string; userId: string }
   | { intent: "services"; key: string; serviceIds: string[] }
-  | { intent: "remove"; key: string; confirm: string[] };
+  | RemoveRequest;
 
 type MemberAnswer = MemberRequest & ({ done: true } | { error: ApiError });
 
@@ -93,7 +93,17 @@ function Sections({ member, business, services }: MemberData) {
     <>
       {!removed && <Invite member={member} />}
       <Services member={member} services={services} />
-      {!removed && <Remove member={member} business={business} />}
+      {!removed && (
+        <RemoveWithConfirm
+          name={member.name}
+          question={`Remove ${member.name} from ${business.name}? They will no longer be offered for bookings. `
+            + "You can add them again later with the same email."}
+          intro={`Removing ${member.name} cancels these bookings, which have not started:`}
+          describe={(b) => formatRange(b.startUtc, b.endUtc, business.timeZone)}
+          note="Their customers will be told."
+          done={{ to: "/business/staff", message: `${member.name} has been removed.` }}
+        />
+      )}
     </>
   );
 }
@@ -178,79 +188,6 @@ function Services({ member, services }: { member: StaffDetails; services: Servic
       {error && !fieldError && <ErrorMessage error={error} />}
       <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save services"}</button>
     </form>
-  );
-}
-
-function Remove({ member, business }: { member: StaffDetails; business: Business }) {
-  const fetcher = useFetcher<MemberAnswer>();
-  const navigate = useNavigate();
-  const [asking, setAsking] = useState(false);
-  const [attempt, setAttempt] = useState<string | null>(null);
-  const askRef = useRef<HTMLParagraphElement>(null);
-  const answer = useAnswer(fetcher, attempt);
-  const error = answer && "error" in answer ? answer.error : null;
-  const affected = affectedBookings(error);
-  const done = answer && "done" in answer;
-
-  useEffect(() => {
-    if (done) void navigate("/business/staff", { state: { message: `${member.name} has been removed.` } });
-  }, [done, member.name, navigate]);
-  useEffect(() => {
-    if (asking) askRef.current?.focus();
-  }, [asking]);
-
-  function send(confirm: string[], key: string) {
-    setAttempt(key);
-    void fetcher.submit({ intent: "remove", key, confirm }, { method: "post", encType: "application/json" });
-  }
-
-  function keep() {
-    setAsking(false);
-    setAttempt(null);
-  }
-
-  const busy = fetcher.state !== "idle";
-  const keepLabel = `Keep ${member.name}`;
-  if (answer && affected.length > 0) {
-    const sent = answer.intent === "remove" ? answer.confirm : [];
-    return (
-      <ConfirmAffected
-        intro={`Removing ${member.name} cancels these bookings, which have not started:`}
-        bookings={affected}
-        describe={(b) => formatRange(b.startUtc, b.endUtc, business.timeZone)}
-        note="Their customers will be told."
-        confirmLabel={`Remove and cancel ${affected.length} ${affected.length === 1 ? "booking" : "bookings"}`}
-        cancelLabel={keepLabel}
-        changed={listChanged(sent, affected)}
-        busy={busy}
-        onConfirm={(ids) => send(ids, answer.key)}
-        onCancel={keep}
-      />
-    );
-  }
-
-  if (!asking) {
-    return (
-      <p className={styles.remove}>
-        <button type="button" className={panel.secondary} onClick={() => setAsking(true)}>Remove {member.name}</button>
-      </p>
-    );
-  }
-
-  return (
-    <section className={panel.warning} aria-labelledby="remove-ask">
-      {error && <ErrorMessage error={error} />}
-      <p id="remove-ask" tabIndex={-1} ref={askRef}>
-        Remove {member.name} from {business.name}? They will no longer be offered for bookings. You can add them again
-        later with the same email.
-      </p>
-      <div className={panel.actions}>
-        <button type="button" className={panel.primary} disabled={busy} onClick={() => send([], crypto.randomUUID())}>
-          {busy ? "Removing…" : `Remove ${member.name}`}
-        </button>
-        <button type="button" className={panel.secondary} onClick={keep}>{keepLabel}</button>
-      </div>
-    </section>
   );
 }
 

@@ -433,7 +433,8 @@ export interface paths {
         };
         /**
          * Services offered by a business
-         * @description Any signed-in user. Ordered by name (ignoring case and accents), then id.
+         * @description Any signed-in user. Removed services are not listed (T39a). Ordered by
+         *     name (ignoring case and accents), then id.
          */
         get: operations["listServices"];
         put?: never;
@@ -458,7 +459,8 @@ export interface paths {
         };
         /**
          * A service and its assigned staff
-         * @description Any signed-in user.
+         * @description Any signed-in user. A removed service is returned too, with
+         *     `removedAt` set, so past bookings keep its name (T39a).
          */
         get: operations["getService"];
         put?: never;
@@ -471,8 +473,44 @@ export interface paths {
          * @description Owner only. Duration and buffer changes affect new bookings and
          *     reschedules only; existing bookings keep their snapshot (R1, ADR 0004).
          *     Only the fields sent change; null is allowed only for description.
+         *     Allowed for a removed service too (decided 2026-11-29, T39a).
          */
         patch: operations["updateService"];
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a service (R6)
+         * @description Owner only (decided 2026-11-29, T39a). Sets `removedAt`; the row is
+         *     kept, so bookings and history keep the service, and getService still
+         *     answers. A removed service is left out of listServices and getStaff,
+         *     gets no slots, can't be booked or rescheduled to (`SlotUnavailable`)
+         *     and can't be assigned to staff (setStaffServices answers 400); its
+         *     staff links are kept but unused. There is no restore.
+         *     Confirmed bookings of the service that have not started, with any
+         *     staff member, use the confirm pattern; on confirmation they are
+         *     cancelled with reason `ServiceRemoved` (a `BookingCancelled` per
+         *     booking; pending reminders are deleted, R9). A booking in progress is
+         *     not affected. The body is optional (none, empty or `{}` means not
+         *     confirmed). Removing a removed service is a 200 no-op returning its
+         *     original `removedAt`. No event is emitted for the removal itself.
+         *     Takes the locks of the time zone change (the owner's row, the
+         *     business row, every staff row of the business; ADR 0002). 404 only
+         *     for an unknown service, 403 for anyone but the owner.
+         */
+        post: operations["removeService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/services/{serviceId}/slots": {
@@ -497,7 +535,7 @@ export interface paths {
          *     block's start (decided 2026-11-20).
          *     A `staffId` that is not a staff member of the service's business is
          *     404; a removed staff member, or one not assigned to the service, gets
-         *     no slots.
+         *     no slots. A removed service has no slots (T39a).
          */
         get: operations["listSlots"];
         put?: never;
@@ -554,7 +592,7 @@ export interface paths {
          *     (whether or not its newest invite has expired), so the owner can
          *     resend it (resendInvite, with `userId`); `serviceIds` are the
          *     services the staff member performs, ordered as setStaffServices
-         *     answers them. A removed staff member is returned too, with
+         *     answers them, leaving out removed services (T39a). A removed staff member is returned too, with
          *     `removedAt` set (their services can be set before restoring them).
          *     A plain read, without locks. 404 only for an unknown staff member,
          *     403 for anyone but the business's owner, as removeStaff.
@@ -608,8 +646,8 @@ export interface paths {
         /**
          * Replace the services a staff member performs
          * @description Owner only. Every service must belong to the staff member's business
-         *     (otherwise 400 `ValidationFailed` naming `serviceIds`, as for an unknown
-         *     or repeated ID). An empty list removes every service. Existing bookings
+         *     and not be removed (otherwise 400 `ValidationFailed` naming
+         *     `serviceIds`, as for an unknown or repeated ID; T39a). An empty list removes every service. Existing bookings
          *     are unaffected. Allowed for a removed staff member too, so services can
          *     be set before restoring them (decided 2026-11-19). The response lists the
          *     services ordered by name (ignoring case and accents), then id.
@@ -787,7 +825,8 @@ export interface paths {
          *       business) or staff (with themselves as `staffId`); otherwise 403. It
          *       must belong to an existing account (otherwise 422 `CustomerNotFound`).
          *     - `startUtc` must be a start that slot generation would offer for this
-         *       staff member and service (R8); otherwise 422 `SlotUnavailable`.
+         *       staff member and service (R8); otherwise 422 `SlotUnavailable`
+         *       (also for a removed service, which has no slots; T39a).
          *     - `overrideMinimumNotice` is allowed for the owner and for staff booking
          *       with themselves as `staffId`; otherwise 403. It bypasses only R3 (R1,
          *       R8 and "not in the past" still apply) and is recorded in history.
@@ -897,7 +936,8 @@ export interface paths {
          *       (`staffId` omitted or equal to the current one, otherwise 403).
          *     - Staff: their own booking, to a slot of their own.
          *     - Owner: any booking in the business, to any staff member.
-         *     - R3 and R8 apply to the new slot. `overrideMinimumNotice` is allowed
+         *     - R3 and R8 apply to the new slot; a booking of a removed service
+         *       can't be moved (`SlotUnavailable`, T39a). `overrideMinimumNotice` is allowed
          *       for the owner, and for staff when the booking is theirs both before
          *       and after the move; otherwise 403.
          *     - Buffers are snapshotted again from the service (ADR 0004); pending
@@ -1092,8 +1132,10 @@ export interface components {
             price: components["schemas"]["Price"];
         };
         ServiceDetail: components["schemas"]["Service"] & {
-            /** @description Assigned staff who are not removed, ordered by name (ignoring case and accents), then staffId. */
+            /** @description Assigned staff who are not removed, ordered by name (ignoring case and accents), then staffId. Empty for a removed service, whose staff links are unused (T39a). */
             staff: components["schemas"]["StaffSummary"][];
+            /** @description When the owner removed the service (removeService, T39a), or null. */
+            removedAt: components["schemas"]["UtcTimestamp"] | null;
         };
         StaffSummary: {
             staffId: components["schemas"]["Id"];
@@ -1160,7 +1202,7 @@ export interface components {
         /** @enum {string} */
         BookingStatus: "Confirmed" | "Cancelled";
         /** @enum {string} */
-        CancellationReason: "CustomerCancelled" | "BusinessCancelled" | "TimeOff" | "AvailabilityChanged" | "StaffRemoved";
+        CancellationReason: "CustomerCancelled" | "BusinessCancelled" | "TimeOff" | "AvailabilityChanged" | "StaffRemoved" | "ServiceRemoved";
         /**
          * @description Times are UTC. Clients show them in both the business's and the
          *     customer's time zones (R2); elapsed duration is endUtc - startUtc, which
@@ -2185,6 +2227,39 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    removeService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    confirm?: components["schemas"]["Confirm"];
+                };
+            };
+        };
+        responses: {
+            /** @description Service removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceDetail"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ConfirmationRequired"];
         };
     };
     listSlots: {

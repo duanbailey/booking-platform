@@ -153,7 +153,7 @@ describe('reminders (R9)', () => {
   });
 
   describe('deleting on BookingCancelled', () => {
-    it.each(['CustomerCancelled', 'BusinessCancelled', 'TimeOff', 'AvailabilityChanged', 'StaffRemoved'])(
+    it.each(['CustomerCancelled', 'BusinessCancelled', 'TimeOff', 'AvailabilityChanged', 'StaffRemoved', 'ServiceRemoved'])(
       'R9: %s deletes both pending reminders, after the emails', async (reason) => {
         const w = await bookingWorld({ pool, worker });
         await run(w, created(w));

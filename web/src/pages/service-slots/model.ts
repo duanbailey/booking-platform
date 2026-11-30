@@ -1,17 +1,21 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { session } from "@/entities/session";
 import { ApiError } from "@/shared/api/client";
-import { allPages, pageQuery, type Booking, type Business, type Page, type Service, type Staff } from "@/shared/api/pages";
+import { allPages, pageQuery, type Booking, type Business, type Page, type Staff } from "@/shared/api/pages";
+import type { components } from "@/shared/api/schema";
 import { loadSlotRange, type SlotRangeData } from "@/widgets/slot-picker";
 
 // T36: data for a service's slots page and the booking action (specs/09-ui.md "Find a slot", "Book").
 
+type ServiceDetail = components["schemas"]["ServiceDetail"];
+
 export interface SlotsData {
   business: Business;
-  service: Service;
+  service: ServiceDetail;
   /** Staff names by staffId (listStaff). */
   staffNames: Record<string, string>;
-  range: SlotRangeData;
+  /** None for a removed service, which has no slots (T39a). */
+  range: SlotRangeData | null;
 }
 
 export async function slotsLoader({ params, request }: LoaderFunctionArgs): Promise<SlotsData> {
@@ -20,10 +24,10 @@ export async function slotsLoader({ params, request }: LoaderFunctionArgs): Prom
   const signal = request.signal;
   const [business, service, staff] = await Promise.all([
     session.authFetch<Business>(`/v1/businesses/${businessId}`, { signal }),
-    session.authFetch<Service>(`/v1/services/${serviceId}`, { signal }),
+    session.authFetch<ServiceDetail>(`/v1/services/${serviceId}`, { signal }),
     allPages((cursor) => session.authFetch<Page<Staff>>(`/v1/businesses/${businessId}/staff${pageQuery(cursor)}`, { signal })),
   ]);
-  const range = await loadSlotRange(params.serviceId ?? "", business, new URL(request.url), signal);
+  const range = service.removedAt ? null : await loadSlotRange(params.serviceId ?? "", business, new URL(request.url), signal);
   return { business, service, staffNames: Object.fromEntries(staff.map((s) => [s.staffId, s.name])), range };
 }
 

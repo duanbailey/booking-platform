@@ -1,0 +1,4 @@
+/* T39, T39a: the Remove button below a page's other sections. */
+.remove {
+  margin-top: var(--space-6);
+}

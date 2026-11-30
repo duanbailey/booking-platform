@@ -25,7 +25,7 @@ interface Slot {
   endUtc: string;
 }
 
-type CancellationReason = 'CustomerCancelled' | 'BusinessCancelled' | 'TimeOff' | 'AvailabilityChanged' | 'StaffRemoved';
+type CancellationReason = 'CustomerCancelled' | 'BusinessCancelled' | 'TimeOff' | 'AvailabilityChanged' | 'StaffRemoved' | 'ServiceRemoved';
 
 /** The handlers by "EventType.vN", for the pipeline's registry. */
 export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandler> {
@@ -114,7 +114,7 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
     const service = await directory.serviceName(data.serviceId);
     const customer = await person(data.customerId);
     const staff = await staffMember(data.slot.staffId);
-    const lines = cancellationLines(data.reason, business.name, staff.name);
+    const lines = cancellationLines(data.reason, business.name, staff.name, service);
 
     const compose = (intro: string, forBusiness: boolean) => (to: Contact) => ({
       subject: `${appName}: booking cancelled: ${service} at ${business.name} on ${formatStart(data.slot.startUtc, zone)}`,
@@ -208,7 +208,9 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
 }
 
 /** One sentence by reason for each recipient, naming no actor (decided 2026-11-24). */
-export function cancellationLines(reason: CancellationReason, businessName: string, staffName: string): { toCustomer: string; toStaff: string } {
+export function cancellationLines(
+  reason: CancellationReason, businessName: string, staffName: string, serviceName: string,
+): { toCustomer: string; toStaff: string } {
   switch (reason) {
     case 'CustomerCancelled':
       return { toCustomer: 'You cancelled this booking.', toStaff: 'The customer cancelled this booking.' };
@@ -225,8 +227,13 @@ export function cancellationLines(reason: CancellationReason, businessName: stri
         toCustomer: `Your booking was cancelled because ${staffName} is no longer available at ${businessName}.`,
         toStaff: `You were removed as staff at ${businessName}, so this booking was cancelled.`,
       };
+    case 'ServiceRemoved': // T39a: the owner removed the service (R6)
+      return {
+        toCustomer: `Your booking was cancelled because ${businessName} no longer offers ${serviceName}.`,
+        toStaff: `This booking was cancelled because ${businessName} no longer offers ${serviceName}.`,
+      };
     default:
-      // The schema only allows the five reasons above; a new one needs wording before it is sent.
+      // The schema only allows the six reasons above; a new one needs wording before it is sent.
       throw new Error(`No wording for cancellation reason ${String(reason)}.`);
   }
 }

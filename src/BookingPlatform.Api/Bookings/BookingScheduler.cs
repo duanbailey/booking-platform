@@ -15,12 +15,13 @@ public sealed class BookingScheduler(BookingDbContext db)
     /// The slot starting at <paramref name="startUtc"/> if slot generation would offer it for this staff
     /// member and service with the minimum notice ignored and bookings left out (R8): on a step of an
     /// availability block, within it, not in the past, within the advance window, and with a blocked
-    /// interval clear of time off. Null otherwise. Notice (R3) and bookings (R1) are the caller's checks,
+    /// interval clear of time off, for a service that isn't removed (T39a). Null otherwise. Notice (R3) and bookings (R1) are the caller's checks,
     /// so each gets its own error.
     /// </summary>
     public async Task<OpenSlot?> OfferedSlotAsync(
         DateTimeZone zone, Business business, Service service, Guid staffId, DateTime startUtc, DateTime nowUtc, CancellationToken ct)
     {
+        if (service.RemovedAt is not null) return null; // a removed service has no slots (T39a)
         // Past or beyond the window: decided before any local-time arithmetic, which a far-off date would overflow.
         if (startUtc < nowUtc || startUtc > nowUtc.AddDays(business.MaxAdvanceDays)) return null;
 

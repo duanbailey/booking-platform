@@ -85,7 +85,7 @@ public sealed class SlotsController(BookingDbContext db, TimeProvider time, Busi
         var slotService = new SlotService(service.DurationMinutes, service.BufferBeforeMinutes, service.BufferAfterMinutes);
         var now = time.GetUtcNow().UtcDateTime;
         var plan = SlotGenerator.Plan(zone, settings, slotService, from, to, now, query.IgnoreMinimumNotice);
-        if (plan is null) return new SlotsResponse(business.TimeZone, []);
+        if (plan is null || service.RemovedAt is not null) return new SlotsResponse(business.TimeZone, []); // T39a: none for a removed service
 
         // Active staff assigned to the service (removed staff get no slots).
         var staffQuery =

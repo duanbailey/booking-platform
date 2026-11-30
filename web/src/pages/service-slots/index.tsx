@@ -7,7 +7,7 @@ import { formatDuration, formatRange } from "@/shared/lib/time";
 import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
-import { refusalMessage, refusals, SlotList, SlotRange } from "@/widgets/slot-picker";
+import { refusalMessage, refusals, SlotList, SlotRange, type SlotRangeData } from "@/widgets/slot-picker";
 import { bookAction, slotsLoader, type BookAnswer, type SlotsData } from "./model";
 
 // T36: a service's slots and booking. Stories "Customer views open slots for a service and date range" and
@@ -22,7 +22,19 @@ interface Review {
 
 function SlotsPage() {
   const data = useLoaderData<SlotsData>();
-  const { business, service, staffNames, range } = data;
+  if (data.range === null) {
+    // T39a: an old link to a removed service (specs/09-ui.md "Find a slot").
+    return (
+      <Page title={data.service.name}>
+        <p><Link to={`/b/${data.business.id}`}>All services at {data.business.name}</Link></p>
+        <p>{data.business.name} no longer offers {data.service.name}.</p>
+      </Page>
+    );
+  }
+  return <OpenSlots {...data} range={data.range} />;
+}
+
+function OpenSlots({ business, service, staffNames, range }: SlotsData & { range: SlotRangeData }) {
   const myZone = useSession().user?.timeZone ?? business.timeZone;
   const fetcher = useFetcher<BookAnswer>();
   const [review, setReview] = useState<Review | null>(null);

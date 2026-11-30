@@ -1,4 +1,4 @@
-/* T39: the staff member's services and the Remove action. */
+/* T39: the staff member's services. */
 .services fieldset {
   border: 0;
   padding: 0;
@@ -14,8 +14,4 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) 0;
-}
-
-.remove {
-  margin-top: var(--space-6);
 }

@@ -102,7 +102,7 @@ namespace BookingPlatform.Api.Data.Migrations
                         .HasColumnName("blocked_start_utc");
 
                     b.Property<string>("CancellationReason")
-                        .HasColumnType("enum('CustomerCancelled','BusinessCancelled','TimeOff','AvailabilityChanged','StaffRemoved')")
+                        .HasColumnType("enum('CustomerCancelled','BusinessCancelled','TimeOff','AvailabilityChanged','StaffRemoved','ServiceRemoved')")
                         .HasColumnName("cancellation_reason");
 
                     b.Property<DateTime?>("CancelledAt")
@@ -613,6 +613,10 @@ namespace BookingPlatform.Api.Data.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("price");
+
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("removed_at");
 
                     b.HasKey("Id");
 

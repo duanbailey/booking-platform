@@ -28,7 +28,7 @@ The API checks these links on every request, so a change (e.g. a staff member re
 |---|---|---|---|
 | View services and open slots | Yes, for any business | Yes | Yes |
 | Change business settings, including time zone (R2, R3, R4, R8) | No | No | Yes |
-| Create and edit services | No | No | Yes |
+| Create, edit and remove services (removal under R6) | No | No | Yes |
 | Add and remove staff (removal under R6); assign staff to services | No | No | Yes |
 | Resend a staff member's invite | No | No | Yes |
 | View a staff member's email, invite status and services (getStaff; decided 2026-11-29, T39) | No | No | Yes |
