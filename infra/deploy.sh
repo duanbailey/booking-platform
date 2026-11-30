@@ -4,11 +4,14 @@
 #
 #   infra/deploy.sh bootstrap   Once per account: the state bucket and the API's ECR repository (infra/bootstrap).
 #   infra/deploy.sh plan        Build the worker package and show what a deploy would change (no image push).
+#   infra/deploy.sh web         Build web/ and upload it, without touching the API (T43).
 #   infra/deploy.sh             Deploy the current commit:
 #                                 1. build and push the API image (tag = commit), build the worker package
 #                                 2. apply: point the `db migrate` task at the new image (the API keeps its image)
 #                                 3. run `db migrate` as a one-off task and wait for it to succeed
 #                                 4. apply: point the API service at the new image, and wait until it is stable
+#                                 5. build web/, upload it to its bucket and invalidate /index.html (T43), so the new
+#                                    app only goes live once the API it calls has
 #                               Migrations therefore run before new code serves traffic. The API image and the worker
 #                               come from the same commit, so the grants file db migrate applies matches the worker.
 #
@@ -50,6 +53,35 @@ build_worker_package() {
   cp -R "$ROOT/worker/dist/." "$ROOT/worker/.package/"
   cp "$ROOT/worker/package.json" "$ROOT/worker/package-lock.json" "$ROOT/worker/.package/"
   (cd "$ROOT/worker/.package" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
+}
+
+# The web app (T43, decided 2026-11-30): hashed assets/* first, cached for a year, so the new index.html never points
+# at files not uploaded yet; then index.html and any other file, never cached. No --delete: the previous build's
+# assets stay, so tabs still running it keep loading their files. /index.html is invalidated (every client-side route
+# is served as /index.html by the CloudFront Function). MSYS_NO_PATHCONV stops Git Bash rewriting "/index.html".
+deploy_web() {
+  step "Building the web app"
+  (cd "$ROOT/web" && npm ci --no-audit --no-fund && npm run build)
+  local bucket distribution
+  bucket="$(tf output -raw web_bucket)"
+  distribution="$(tf output -raw distribution_id)"
+  step "Uploading the web app to s3://$bucket"
+  # The app's own files get their types explicitly: the response headers policy sends nosniff, so a script served as
+  # text/plain would be refused, and aws s3 sync's guess can come from the deploying machine (on Windows, the
+  # registry). Any other file keeps the guessed type.
+  local year="public, max-age=31536000, immutable"
+  aws s3 sync "$ROOT/web/dist/assets" "s3://$bucket/assets" --exclude "*" --include "*.js" \
+    --content-type "text/javascript" --cache-control "$year" --only-show-errors
+  aws s3 sync "$ROOT/web/dist/assets" "s3://$bucket/assets" --exclude "*" --include "*.css" \
+    --content-type "text/css" --cache-control "$year" --only-show-errors
+  aws s3 sync "$ROOT/web/dist/assets" "s3://$bucket/assets" --exclude "*.js" --exclude "*.css" \
+    --cache-control "$year" --only-show-errors
+  aws s3 cp "$ROOT/web/dist/index.html" "s3://$bucket/index.html" \
+    --content-type "text/html; charset=utf-8" --cache-control "no-cache" --only-show-errors
+  aws s3 sync "$ROOT/web/dist" "s3://$bucket" --exclude "assets/*" --exclude "index.html" \
+    --cache-control "no-cache" --only-show-errors
+  echo "Invalidation $(MSYS_NO_PATHCONV=1 aws cloudfront create-invalidation --distribution-id "$distribution" \
+    --paths "/index.html" --query Invalidation.Id --output text)"
 }
 
 current_api_image() {
@@ -127,11 +159,21 @@ cmd_deploy() {
   step "Waiting for the API service to be stable"
   aws ecs wait services-stable --cluster "$(tf output -raw cluster)" --services "$(tf output -raw api_service)"
 
+  deploy_web
+
   local url
   url="$(tf output -raw api_url)"
   step "Deployed $tag"
-  echo "API: $url"
+  echo "App and API: $url"
   curl -fsS "$url/health" && echo || echo "(the health check through CloudFront did not answer yet; CloudFront can take a few minutes after the first deploy)"
+}
+
+cmd_web() {
+  check_tools terraform aws node npm
+  init_main
+  [ -n "$(tf output -raw web_bucket 2>/dev/null)" ] || die "no web bucket yet: run a full deploy first"
+  deploy_web
+  echo "App: $(tf output -raw api_url)"
 }
 
 run_migrate() {
@@ -161,7 +203,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     bootstrap) cmd_bootstrap ;;
     plan) cmd_plan ;;
     deploy) cmd_deploy ;;
-    -h | --help | help) sed -n '2,18p' "${BASH_SOURCE[0]}" ;;
-    *) die "unknown command '$1' (bootstrap, plan or deploy)" ;;
+    -h | --help | help) sed -n '2,21p' "${BASH_SOURCE[0]}" ;;
+    web) cmd_web ;;
+    *) die "unknown command '$1' (bootstrap, plan, deploy or web)" ;;
   esac
 fi

@@ -1,16 +1,17 @@
 # Architecture
 
-How the booking platform's parts fit together on AWS. The sources are [specs/08-architecture.md](../specs/08-architecture.md), [specs/06-events.md](../specs/06-events.md), [specs/07-nfr.md](../specs/07-nfr.md) and ADRs [0002](adr/0002-booking-concurrency-row-lock.md), [0007](adr/0007-aws-testing-with-fakes.md), [0008](adr/0008-outbox-relay-in-api.md) and [0009](adr/0009-terraform-for-infrastructure.md). Everything shown is built and deployed (dev environment in us-east-2, Terraform in [`infra/`](../infra)); operating it is in the [runbook](runbook.md). Updated 2026-11-25 (T27c, first deployment).
+How the booking platform's parts fit together on AWS. The sources are [specs/08-architecture.md](../specs/08-architecture.md), [specs/06-events.md](../specs/06-events.md), [specs/07-nfr.md](../specs/07-nfr.md) and ADRs [0002](adr/0002-booking-concurrency-row-lock.md), [0007](adr/0007-aws-testing-with-fakes.md), [0008](adr/0008-outbox-relay-in-api.md) and [0009](adr/0009-terraform-for-infrastructure.md). Everything shown is built and deployed (dev environment in us-east-2, Terraform in [`infra/`](../infra)); operating it is in the [runbook](runbook.md). Updated 2026-11-25 (T27c, first deployment) and 2026-11-30 (T43: the web app, planned but not yet applied).
 
 ## Components
 
 ```mermaid
 flowchart LR
-    client["Clients<br/>(customers, staff, owners, admins)"]
+    client["Browsers: the web app<br/>(customers, staff, owners, admins)"]
     operator["Operator<br/>infra/deploy.sh, admin tasks"]
 
     subgraph aws["AWS us-east-2 (Terraform, ADR 0009)"]
-        cdn["CloudFront<br/>*.cloudfront.net HTTPS,<br/>no caching, HTTP to HTTPS"]
+        cdn["CloudFront<br/>*.cloudfront.net HTTPS, HTTP to HTTPS<br/>/v1/* and /health: API, no caching<br/>everything else: the app (T43)"]
+        web[("S3 bucket, private<br/>web/ build: index.html,<br/>hashed assets/*")]
 
         subgraph vpc["VPC, two Availability Zones"]
             subgraph private["Private subnets"]
@@ -38,6 +39,8 @@ flowchart LR
     end
 
     client -- "HTTPS" --> cdn -- "HTTP, VPC origin" --> alb --> api
+    cdn -- "origin access control;<br/>routes rewritten to /index.html" --> web
+    operator -- "deploy.sh: build web/, sync,<br/>invalidate /index.html" --> web
     operator -- "run task" --> oneoff
     api -- "change + outbox row,<br/>one transaction" --> db
     oneoff --> db
@@ -61,6 +64,8 @@ flowchart LR
 ```
 
 Network: the load balancer, API tasks, worker Lambda and database have no public addresses. CloudFront reaches the internal load balancer through a VPC origin, and the load balancer's security group admits only CloudFront's origin-facing prefix list. The API and the worker reach SQS, SES, Scheduler and Secrets Manager through one NAT gateway, and the database accepts connections only from the API's and the worker's security groups.
+
+Web app (T43, decided 2026-11-30): the React app ([ADR 0012](adr/0012-provide-web-frontend.md)) is served by the same CloudFront distribution as the API, so the two share one origin and the app calls relative `/v1/...` URLs with no CORS. Two ordered behaviours send `/v1/*` and `/health` to the API as before; the default behaviour serves the app from a private S3 bucket that only this distribution may read (origin access control). A CloudFront Function ([`infra/functions/spa-rewrite.js`](../infra/functions/spa-rewrite.js)) gives any path without a file extension `/index.html`, so client-side routes and the links in emails load the app; custom error responses would have turned the API's 403 and 404 into the app's page. The app's responses carry a response headers policy: a Content-Security-Policy allowing scripts, styles and API calls from the app's own origin only and no framing, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and HSTS; the API's responses are unchanged. Hashed `assets/*` are cached for a year and `index.html` not at all, and old assets are kept, so tabs open across a deploy keep working. The worker's `APP_BASE_URL` (the links in emails) is the CloudFront address.
 
 Client IPs: the chain is viewer, CloudFront, load balancer, API. The API trusts the VPC range and CloudFront's origin-facing ranges for `X-Forwarded-For`, two hops back, so rate limits count per viewer and a forged header is ignored (checked on the first deployment, T27c).
 

@@ -9,7 +9,8 @@ How to deploy, operate and tear down the dev environment on AWS.
 | | |
 |---|---|
 | Account, region | the dev account (`aws sts get-caller-identity --query Account --output text`), us-east-2 (AWS profile `booking-dev`, IAM user `booking-deployer`) |
-| API | `terraform -chdir=infra output -raw api_url` (CloudFront, `https://<id>.cloudfront.net`); `GET /health` answers `{"status":"ok"}` without touching the database |
+| App and API | `terraform -chdir=infra output -raw api_url` (CloudFront, `https://<id>.cloudfront.net`): the web app at `/` (T43), the API under `/v1`; `GET /health` answers `{"status":"ok"}` without touching the database |
+| Web app files | S3 bucket `terraform -chdir=infra output -raw web_bucket` (private; only the distribution reads it) |
 | Names | everything is prefixed `booking-platform-dev` (cluster, service, queues, Lambda, alarms) |
 | Logs | API and one-off tasks: CloudWatch log group `/booking-platform/dev/api` (stream prefixes `api`, `migrate`); worker: `/aws/lambda/booking-platform-dev-worker` |
 | State | main stack in S3 (`booking-platform-tfstate-<account-id>-us-east-2`, from the bootstrap output `state_bucket`; native locking); the bootstrap stack's state is the local, git-ignored `infra/bootstrap/terraform.tfstate`: keep it |
@@ -34,7 +35,8 @@ export AWS_PROFILE=booking-dev
 
 ```bash
 infra/deploy.sh plan   # build the worker package and show what would change; no image push
-infra/deploy.sh        # deploy the current commit
+infra/deploy.sh        # deploy the current commit (API, worker, then the web app)
+infra/deploy.sh web    # rebuild and upload only the web app (T43)
 ```
 
 `deploy.sh` refuses a dirty working tree (images are tagged by commit). It builds and pushes the API image, builds the worker package, then:
@@ -42,9 +44,12 @@ infra/deploy.sh        # deploy the current commit
 1. applies with the `db migrate` task pointing at the new image (the API keeps its current image);
 2. runs `db migrate` as a one-off ECS task and waits for it (a failure stops the deploy; the API is untouched);
 3. applies again, pointing the API service at the new image, and waits until the service is stable;
-4. prints the API URL and calls `/health`.
+4. builds `web/`, uploads it to the web bucket (`assets/*` first with `Cache-Control: public, max-age=31536000, immutable`, then `index.html` with `no-cache`; the `.js`, `.css` and `index.html` content types are set explicitly, since the app is served with `nosniff`; no `--delete`, so tabs on the previous build still load their files) and invalidates `/index.html` (T43);
+5. prints the URL and calls `/health`.
 
-Each apply shows its plan and asks for confirmation (`AUTO_APPROVE=1` skips that, for CI). Without a terminal (e.g. an automated agent), run the steps by hand: source the script to get its functions (`source infra/deploy.sh; build_worker_package; init_main; run_migrate`), save each plan with `terraform -chdir=infra plan -var-file=dev.tfvars -var api_image=... -var migrate_image=... -out=...`, review it, then `terraform apply` that saved plan.
+The app goes live only after the API it calls. Old hashed assets pile up in the bucket; they are small, and `terraform destroy` empties the bucket (`force_destroy`). If the app shows a blank page after a deploy, check the browser console for a Content-Security-Policy violation (the policy is `aws_cloudfront_response_headers_policy.web` in `infra/web.tf`).
+
+Each apply shows its plan and asks for confirmation (`AUTO_APPROVE=1` skips that, for CI). Without a terminal (e.g. an automated agent), run the steps by hand: source the script to get its functions (`source infra/deploy.sh; build_worker_package; init_main; run_migrate`, and `deploy_web` once the API is stable), save each plan with `terraform -chdir=infra plan -var-file=dev.tfvars -var api_image=... -var migrate_image=... -out=...`, review it, then `terraform apply` that saved plan.
 
 The worker Lambda is updated by the same applies (its package comes from the same commit, so the grants `db migrate` applies match the worker's queries).
 

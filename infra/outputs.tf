@@ -56,3 +56,13 @@ output "reminder_settings" {
 output "alarm_topic" {
   value = aws_sns_topic.alarms.arn
 }
+
+output "web_bucket" {
+  description = "The web app's bucket; deploy.sh uploads web/dist here (T43)."
+  value       = aws_s3_bucket.web.id
+}
+
+output "distribution_id" {
+  description = "The CloudFront distribution serving the app and the API; deploy.sh invalidates /index.html on it (T43)."
+  value       = aws_cloudfront_distribution.api.id
+}

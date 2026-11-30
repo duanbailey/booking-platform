@@ -50,7 +50,7 @@ variable "alarm_email" {
 }
 
 variable "app_base_url" {
-  description = "APP_BASE_URL for invite and recovery links (no frontend yet). Empty: the API's CloudFront URL."
+  description = "APP_BASE_URL for the links in emails: the web app's address (T43). Empty: the CloudFront URL, which serves the app and the API."
   type        = string
   default     = ""
 }

@@ -154,6 +154,9 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      # T43: the CloudFront Function that serves the app's client-side routes (no dependencies).
+      - name: CloudFront Function
+        run: node --test ../infra/functions/
 
   real-aws:
     name: Real-AWS tests
