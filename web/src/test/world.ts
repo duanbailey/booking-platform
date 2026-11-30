@@ -52,6 +52,17 @@ export function ownerApi(extra: Record<string, Answer[]> = {}) {
   return worldApi(me({ owner: true, staff: true }, "Olive Owner"), extra);
 }
 
+/**
+ * Sam Staff (user u2, staff s2), who is only staff, with the business's data and `extra` (T40). `more` adds staff rows
+ * at other businesses.
+ */
+export function staffApi(extra: Record<string, Answer[]> = {}, more: { staffId: string; businessId: string }[] = []) {
+  return worldApi(json(200, {
+    id: "u2", email: "sam@example.test", name: "Sam Staff", timeZone: "America/New_York", isAdmin: false,
+    ownedBusinessId: null, staff: [{ staffId: "s2", businessId: "b1" }, ...more],
+  }), extra);
+}
+
 function worldApi(user: Response, extra: Record<string, Answer[]>) {
   return mockApi({
     [KEYS.REFRESH]: [token("a1")],

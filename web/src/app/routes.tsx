@@ -17,7 +17,9 @@ import { resetPasswordRoute } from "@/pages/reset-password";
 import { editServiceRoute, newServiceRoute } from "@/pages/service-form";
 import { serviceSlotsRoute } from "@/pages/service-slots";
 import { signUpRoute } from "@/pages/sign-up";
+import { staffAvailabilityRoute } from "@/pages/staff-availability";
 import { staffMemberRoute } from "@/pages/staff-member";
+import { staffTimeOffRoute } from "@/pages/staff-time-off";
 import { timeZoneRoute } from "@/pages/time-zone";
 import { guestOnly, Loading, requireUser, RootError, RootLayout, UserLayout } from "./layouts";
 
@@ -47,6 +49,8 @@ export const routes: RouteObject[] = [
         // The owner's screens (T38, T39).
         businessSettingsRoute, timeZoneRoute, ownerServicesRoute, newServiceRoute, editServiceRoute,
         ownerStaffRoute, staffMemberRoute,
+        // Staff for themselves, the owner for any member (T40).
+        staffAvailabilityRoute, staffTimeOffRoute,
       ],
     },
   ]),

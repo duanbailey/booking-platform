@@ -26,6 +26,7 @@ interface LocalTime {
   date: string;
   time: string;
   offset: string;
+  offsetMinutes: number;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -40,7 +41,9 @@ function local(instant: Date, zone: string): LocalTime {
   const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
   const offsetMinutes = Math.round((wallAsUtc - Math.floor(instant.getTime() / 1000) * 1000) / 60000);
   const isoDate = `${year}-${pad(month)}-${pad(day)}`;
-  return { isoDate, date: formatDate(isoDate), time: `${pad(hour)}:${pad(minute)}`, offset: formatOffset(offsetMinutes) };
+  return {
+    isoDate, date: formatDate(isoDate), time: `${pad(hour)}:${pad(minute)}`, offset: formatOffset(offsetMinutes), offsetMinutes,
+  };
 }
 
 function formatOffset(minutes: number): string {
@@ -127,4 +130,23 @@ export function addDays(isoDate: string, days: number): string {
 /** How many dates the inclusive range from..to covers. */
 export function rangeDays(from: string, to: string): number {
   return Math.round((parseDate(to) - parseDate(from)) / 86_400_000) + 1;
+}
+
+/**
+ * The UTC instant of a local date (yyyy-mm-dd) and time (HH:mm) in the zone (T40: time off), or null when that time
+ * doesn't exist there (skipped by spring-forward). A time that occurs twice (fall-back) is its first occurrence, as
+ * slots offer the first hour of an overlap (R2).
+ */
+export function utcOfLocal(isoDate: string, time: string, zone: string): string | null {
+  const [hour, minute] = time.split(":").map(Number) as [number, number];
+  const wall = parseDate(isoDate) + (hour * 60 + minute) * 60_000;
+  // Every offset in force within a day either side; the instants among them that show this wall time.
+  const offsets = new Set([-86_400_000, 0, 86_400_000].map((d) => local(new Date(wall + d), zone).offsetMinutes));
+  const matches = [...offsets]
+    .map((offset) => wall - offset * 60_000)
+    .filter((instant) => {
+      const at = local(new Date(instant), zone);
+      return at.isoDate === isoDate && at.time === time;
+    });
+  return matches.length === 0 ? null : new Date(Math.min(...matches)).toISOString();
 }

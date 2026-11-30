@@ -1,0 +1,60 @@
+/* T40: weekly hours, date exceptions and their hours. */
+.day,
+.choice {
+  border: 0;
+  padding: 0;
+  margin: var(--space-4) 0;
+}
+
+.day legend,
+.choice legend {
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.row > div {
+  margin-bottom: var(--space-2);
+}
+
+.remove {
+  margin-bottom: var(--space-2);
+}
+
+.none {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.list {
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.itemActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}

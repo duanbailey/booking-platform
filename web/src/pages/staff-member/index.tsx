@@ -78,6 +78,13 @@ function MemberPage() {
       {message && <p role="status">{message}</p>}
       <p>Email: {member.email}</p>
       {removed && <p>{member.name} was removed from {business.name}. To bring them back, add them again with their email.</p>}
+      {!removed && (
+        // T40: the member's hours and time off, on the pages staff use for their own.
+        <ul aria-label={`${member.name}'s hours`}>
+          <li><Link to={`/staff/${member.staffId}/availability`}>Availability</Link></li>
+          <li><Link to={`/staff/${member.staffId}/time-off`}>Time off</Link></li>
+        </ul>
+      )}
       <Sections key={member.staffId} member={member} business={business} services={services} />
     </Page>
   );

@@ -36,7 +36,7 @@ function FieldFrame({ label, error, hint, children }: FrameProps) {
 interface TextFieldProps {
   label: string;
   name: string;
-  type?: "text" | "email" | "password" | "date" | "number";
+  type?: "text" | "email" | "password" | "date" | "time" | "number";
   autoComplete: string;
   error?: string;
   required?: boolean;
@@ -44,17 +44,20 @@ interface TextFieldProps {
   hint?: string;
   /** e.g. "decimal" for a price typed as text (T38). */
   inputMode?: "decimal" | "numeric";
+  /** Called with the value as it changes (T40: a date read before submitting). */
+  onChange?: (value: string) => void;
 }
 
 /** A text input with its label and error. Forms don't validate in the browser; the API's answer is shown (T34). */
 export function TextField(
-  { label, name, type = "text", autoComplete, error, required, defaultValue, hint, inputMode }: TextFieldProps,
+  { label, name, type = "text", autoComplete, error, required, defaultValue, hint, inputMode, onChange }: TextFieldProps,
 ) {
   return (
     <FieldFrame label={label} error={error} hint={hint}>
       {(control) => (
         <input {...control} name={name} type={type} autoComplete={autoComplete} required={required}
-          defaultValue={defaultValue} inputMode={inputMode ?? (type === "number" ? "numeric" : undefined)} />
+          defaultValue={defaultValue} inputMode={inputMode ?? (type === "number" ? "numeric" : undefined)}
+          onChange={onChange && ((e) => onChange(e.target.value))} />
       )}
     </FieldFrame>
   );

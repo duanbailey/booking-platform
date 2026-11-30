@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import { Link, useLoaderData } from "react-router";
-import { rolesOf, session, useSession, type Roles } from "@/entities/session";
+import { rolesOf, session, useSession, type Me, type Roles } from "@/entities/session";
 import { allPages, pageQuery, type Booking, type Business, type Page as ListPage } from "@/shared/api/pages";
 import { Page } from "@/shared/ui/Page";
 
@@ -9,21 +9,37 @@ import { Page } from "@/shared/ui/Page";
 // who isn't an admin is a customer. Each screen task adds its links to its role's section.
 // T37: the Customer section links to My bookings and lists the businesses the customer has bookings with, from
 // their own bookings (not a directory).
+// T40: the Staff section links to the user's own availability and time off, for each business they work at.
 
 interface HomeData {
   /** Businesses from the customer's bookings, by name; empty for a user who isn't a customer. */
   businesses: Business[];
+  /** Business names by id for a user who is staff at several businesses (T40); empty otherwise. */
+  staffBusinessNames: Record<string, string>;
 }
 
 async function homeLoader({ request }: LoaderFunctionArgs): Promise<HomeData> {
   await session.start();
   const user = session.getState().user;
-  if (!user || !rolesOf(user).customer) return { businesses: [] };
   const signal = request.signal;
+  const [businesses, staffBusinessNames] = await Promise.all([customerBusinesses(user, signal), staffBusinesses(user, signal)]);
+  return { businesses, staffBusinessNames };
+}
+
+/** The names of the businesses a user is staff at, when there are several to tell apart. */
+async function staffBusinesses(user: Me | null, signal: AbortSignal): Promise<Record<string, string>> {
+  const ids = [...new Set(user?.staff.map((s) => s.businessId) ?? [])];
+  if (ids.length < 2) return {};
+  const found = await Promise.all(ids.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal })));
+  return Object.fromEntries(found.map((b) => [b.id, b.name]));
+}
+
+async function customerBusinesses(user: Me | null, signal: AbortSignal): Promise<Business[]> {
+  if (!user || !rolesOf(user).customer) return [];
   const bookings = await allPages((cursor) => session.authFetch<ListPage<Booking>>(`/v1/me/bookings${pageQuery(cursor)}`, { signal }));
   const ids = [...new Set(bookings.map((b) => b.businessId))];
   const businesses = await Promise.all(ids.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal })));
-  return { businesses: businesses.sort((a, b) => a.name.localeCompare(b.name)) };
+  return businesses.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const sections: { role: keyof Roles; heading: string; text: string }[] = [
@@ -46,7 +62,22 @@ function OwnerLinks({ businessId }: { businessId: string }) {
   );
 }
 
-function CustomerLinks({ businesses }: HomeData) {
+/** T40: the staff member's own availability and time off, naming the business when they work at several. */
+function StaffLinks({ staff, names }: { staff: Me["staff"]; names: Record<string, string> }) {
+  return (
+    <ul>
+      {staff.flatMap((s) => {
+        const at = names[s.businessId] ? ` at ${names[s.businessId]}` : "";
+        return [
+          <li key={`${s.staffId}-availability`}><Link to={`/staff/${s.staffId}/availability`}>Your availability{at}</Link></li>,
+          <li key={`${s.staffId}-time-off`}><Link to={`/staff/${s.staffId}/time-off`}>Your time off{at}</Link></li>,
+        ];
+      })}
+    </ul>
+  );
+}
+
+function CustomerLinks({ businesses }: { businesses: Business[] }) {
   return (
     <>
       <p><Link to="/bookings">My bookings</Link></p>
@@ -69,7 +100,8 @@ function HomePage() {
   const roles = rolesOf(user);
   const extra: Partial<Record<keyof Roles, ReactNode>> = {
     owner: user.ownedBusinessId && <OwnerLinks businessId={user.ownedBusinessId} />,
-    customer: <CustomerLinks {...data} />,
+    staff: <StaffLinks staff={user.staff} names={data.staffBusinessNames} />,
+    customer: <CustomerLinks businesses={data.businesses} />,
   };
   return (
     <Page title="Home">

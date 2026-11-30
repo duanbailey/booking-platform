@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays, formatDate, formatDuration, formatInstant, formatMinutes, formatRange, formatTimes, localDateOf, rangeDays,
-  todayIn,
+  todayIn, utcOfLocal,
 } from "./time";
 
 // T36, R2: times as in the worker's emails (worker/src/time.ts, decided 2026-11-24): a 24-hour range with the date,
@@ -87,5 +87,34 @@ describe("slot list helpers (T36)", () => {
   it("counts the dates in an inclusive range", () => {
     expect(rangeDays("2026-11-30", "2026-12-06")).toBe(7);
     expect(rangeDays("2026-11-30", "2026-11-30")).toBe(1);
+  });
+});
+
+// T40: time off is entered as local dates and times in the business's zone (R2).
+describe("local date and time to UTC (R2)", () => {
+  it("converts a local time in winter and in summer", () => {
+    expect(utcOfLocal("2026-12-01", "09:00", "America/New_York")).toBe("2026-12-01T14:00:00.000Z");
+    expect(utcOfLocal("2027-06-01", "09:00", "America/New_York")).toBe("2027-06-01T13:00:00.000Z");
+    expect(utcOfLocal("2026-12-01", "09:00", "Europe/London")).toBe("2026-12-01T09:00:00.000Z");
+  });
+
+  it("converts across a date line from UTC", () => {
+    expect(utcOfLocal("2026-12-01", "23:30", "America/New_York")).toBe("2026-12-02T04:30:00.000Z");
+    expect(utcOfLocal("2026-12-01", "00:15", "Asia/Tokyo")).toBe("2026-11-30T15:15:00.000Z");
+  });
+
+  it("has no answer for a time skipped by spring-forward", () => {
+    expect(utcOfLocal("2027-03-14", "02:30", "America/New_York")).toBeNull();
+    expect(utcOfLocal("2027-03-14", "03:00", "America/New_York")).toBe("2027-03-14T07:00:00.000Z");
+    expect(utcOfLocal("2027-03-14", "01:59", "America/New_York")).toBe("2027-03-14T06:59:00.000Z");
+  });
+
+  it("takes the first occurrence of a time repeated by fall-back", () => {
+    expect(utcOfLocal("2027-11-07", "01:30", "America/New_York")).toBe("2027-11-07T05:30:00.000Z");
+    expect(utcOfLocal("2027-11-07", "02:00", "America/New_York")).toBe("2027-11-07T07:00:00.000Z");
+  });
+
+  it("handles a zone with a half-hour change (Lord Howe)", () => {
+    expect(utcOfLocal("2027-04-04", "01:45", "Australia/Lord_Howe")).toBe("2027-04-03T14:45:00.000Z");
   });
 });
