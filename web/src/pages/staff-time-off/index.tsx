@@ -12,6 +12,7 @@ import { ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, TextField, useFocusFirstInvalid } from "@/shared/ui/Field";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
+import { Status } from "@/shared/ui/Status";
 import styles from "./TimeOff.module.css";
 
 // T40: story "Staff or owner blocks time off, which handles existing bookings" (R6): time off that hasn't ended, with
@@ -145,7 +146,7 @@ function TimeOffSections({ member, first, path }: TimeOffData) {
 
   return (
     <>
-      {done && <p role="status">{done.intent === "block" ? "Time off has been blocked." : "Time off has been removed."}</p>}
+      {done && <Status>{done.intent === "block" ? "Time off has been blocked." : "Time off has been removed."}</Status>}
       <section aria-labelledby="upcoming-heading">
         <h2 id="upcoming-heading">Upcoming time off</h2>
         {removeError && <ErrorMessage error={removeError} />}

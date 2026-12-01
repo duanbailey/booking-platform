@@ -6,6 +6,7 @@ import { formatRange } from "@/shared/lib/time";
 import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, useFocusFirstInvalid } from "@/shared/ui/Field";
 import panel from "@/shared/ui/Panel.module.css";
+import { Status } from "@/shared/ui/Status";
 import styles from "./Availability.module.css";
 import { emptyTimes, HoursEditor, newRow, TOUCHING_NOTE, type HoursRow, type RowErrors } from "./HoursEditor";
 import type { AvailabilityAnswer, WeeklyAvailability, WeeklyBlock } from "./model";
@@ -92,8 +93,8 @@ export function WeeklyHours({ member, saved }: { member: StaffMember; saved: Wee
               errors={errors} empty="Not available" />
           </fieldset>
         ))}
-        {nothingToSave && <p role="status">There are no changes to save.</p>}
-        {answer && "done" in answer && <p role="status">{whose(member, "weekly hours")} have been saved.</p>}
+        {nothingToSave && <Status>There are no changes to save.</Status>}
+        {answer && "done" in answer && <Status>{whose(member, "weekly hours")} have been saved.</Status>}
         {blocksError && <Alert><p>{blocksError}</p></Alert>}
         {error && !blocksError && affected.length === 0 && <ErrorMessage error={error} />}
         {answer?.intent === "weekly" && affected.length > 0

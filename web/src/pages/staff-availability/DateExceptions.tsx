@@ -9,6 +9,7 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import fieldStyles from "@/shared/ui/Field.module.css";
 import { fieldErrors, TextField, useFocusFirstInvalid } from "@/shared/ui/Field";
 import panel from "@/shared/ui/Panel.module.css";
+import { Status } from "@/shared/ui/Status";
 import styles from "./Availability.module.css";
 import { emptyTimes, HoursEditor, newRow, TOUCHING_NOTE, type HoursRow, type RowErrors } from "./HoursEditor";
 import type { AvailabilityAnswer, DateException } from "./model";
@@ -78,10 +79,10 @@ export function DateExceptions({ member, first, path }: DateExceptionsProps) {
     <section aria-labelledby="exceptions-heading">
       <h2 id="exceptions-heading">Date exceptions</h2>
       {done && (
-        <p role="status">
+        <Status>
           The exception for {formatDate(done.date)} has been {done.intent === "exception" ? "saved" : "removed"}.
           {done.intent === "exception" && done.date < todayIn(member.business.timeZone) && " Past dates aren't listed."}
-        </p>
+        </Status>
       )}
       {removing && "error" in removing && removeAffected.length === 0 && <ErrorMessage error={removing.error} />}
       {items.length === 0

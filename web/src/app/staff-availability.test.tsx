@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json } from "../test/api";
 import { NOW, ownerApi, page, staffApi } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T40: story "Staff member has weekly recurring availability plus date exceptions" (R6, R8; getWeeklyAvailability,
 // setWeeklyAvailability, listDateExceptions, setDateException, deleteDateException in specs/04-api.openapi.yaml).
@@ -156,7 +157,7 @@ describe("weekly hours", () => {
     await setTime(user, within(row("Wednesday", 1)).getByLabelText("To"), "15:00");
     await user.click(screen.getByRole("button", { name: "Save weekly hours" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your weekly hours have been saved.");
+    expect(await findStatus()).toHaveTextContent("Your weekly hours have been saved.");
     expect(api.calls(SET_WEEKLY)[0]!.body).toEqual({
       blocks: [
         { dayOfWeek: "Monday", startLocal: "09:00", endLocal: "12:00" },
@@ -178,7 +179,7 @@ describe("weekly hours", () => {
     await vi.waitFor(() => expect(within(day("Wednesday")).getByRole("button", { name: "Add hours on Wednesday" })).toHaveFocus());
     expect(day("Wednesday")).toHaveTextContent("Not available");
     await user.click(screen.getByRole("button", { name: "Save weekly hours" }));
-    await screen.findByRole("status");
+    await findStatus();
     expect(api.calls(SET_WEEKLY)[0]!.body).toEqual({ blocks: week.blocks.slice(0, 2) });
   });
 
@@ -196,7 +197,7 @@ describe("weekly hours", () => {
     await user.click(within(row("Wednesday", 1)).getByRole("button", { name: "Remove Wednesday, hours 1" }));
     await user.click(screen.getByRole("button", { name: "Save weekly hours" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Sam Staff's weekly hours have been saved.");
+    expect(await findStatus()).toHaveTextContent("Sam Staff's weekly hours have been saved.");
   });
 
   it("says there are no changes to save without calling the API", async () => {
@@ -207,7 +208,7 @@ describe("weekly hours", () => {
 
     await user.click(screen.getByRole("button", { name: "Save weekly hours" }));
 
-    expect(screen.getByRole("status")).toHaveTextContent("There are no changes to save.");
+    expect(await findStatus()).toHaveTextContent("There are no changes to save.");
     expect(api.calls(SET_WEEKLY)).toHaveLength(0);
   });
 
@@ -269,7 +270,7 @@ describe("weekly hours", () => {
     expect(confirm).toHaveTextContent("Their customers will be told.");
     await user.click(within(confirm).getByRole("button", { name: "Save and cancel 1 booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your weekly hours have been saved.");
+    expect(await findStatus()).toHaveTextContent("Your weekly hours have been saved.");
     expect(api.calls(SET_WEEKLY)[1]!.body).toEqual({ blocks: week.blocks.slice(0, 2), confirm: { affectedBookingIds: ["bk1"] } });
   });
 
@@ -288,7 +289,7 @@ describe("weekly hours", () => {
     expect(within(row("Wednesday", 1)).getByLabelText("From")).toHaveValue("10:00");
     expect(api.calls(SET_WEEKLY)).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Save weekly hours" }));
-    expect(screen.getByRole("status")).toHaveTextContent("There are no changes to save.");
+    expect(await findStatus()).toHaveTextContent("There are no changes to save.");
   });
 
   it("R6: shows the new list, saying it changed, when the API answers with a different one", async () => {
@@ -355,7 +356,7 @@ describe("date exceptions", () => {
     expect(within(form).getByRole("radio", { name: "Not available all day" })).toBeChecked();
     await user.click(within(form).getByRole("button", { name: "Save exception" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The exception for Thursday 24 December 2026 has been saved.");
+    expect(await findStatus()).toHaveTextContent("The exception for Thursday 24 December 2026 has been saved.");
     expect(api.calls(XMAS)[0]!.body).toEqual({ unavailable: true });
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
   });
@@ -376,7 +377,7 @@ describe("date exceptions", () => {
     await setTime(user, within(hours).getByLabelText("To"), "13:00");
     await user.click(within(form).getByRole("button", { name: "Save exception" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     expect(api.calls(XMAS)[0]!.body).toEqual({ ranges: [{ startLocal: "10:00", endLocal: "13:00" }] });
   });
 
@@ -390,7 +391,7 @@ describe("date exceptions", () => {
     await user.type(screen.getByLabelText("Date"), "2026-11-20");
     await user.click(screen.getByRole("button", { name: "Save exception" }));
 
-    expect(await screen.findByRole("status"))
+    expect(await findStatus())
       .toHaveTextContent("The exception for Friday 20 November 2026 has been saved. Past dates aren't listed.");
   });
 
@@ -420,7 +421,7 @@ describe("date exceptions", () => {
     await screen.findByText(/^Monday 28 December 2026/);
 
     await user.click(screen.getByRole("button", { name: "Remove Thursday 24 December 2026" }));
-    await screen.findByRole("status");
+    await findStatus();
 
     await waitFor(() => expect(screen.queryByText(/^Monday 28 December 2026/)).not.toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: "Show more" }));
@@ -440,7 +441,7 @@ describe("date exceptions", () => {
     await user.click(within(within(form).getByRole("group", { name: "Hours 2" })).getByRole("button", { name: "Remove hours 2" }));
     await user.click(within(form).getByRole("button", { name: "Save exception" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The exception for Monday 28 December 2026 has been saved.");
+    expect(await findStatus()).toHaveTextContent("The exception for Monday 28 December 2026 has been saved.");
     expect(api.calls("PUT /v1/staff/s2/date-exceptions/2026-12-28")[0]!.body)
       .toEqual({ ranges: [{ startLocal: "10:00", endLocal: "14:00" }] });
   });
@@ -502,7 +503,7 @@ describe("date exceptions", () => {
     expect(confirm).toHaveTextContent("Their customers will be told.");
     await user.click(within(confirm).getByRole("button", { name: "Save and cancel 1 booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The exception for Thursday 24 December 2026 has been saved.");
+    expect(await findStatus()).toHaveTextContent("The exception for Thursday 24 December 2026 has been saved.");
     expect(api.calls(XMAS)[1]!.body).toEqual({ unavailable: true, confirm: { affectedBookingIds: ["bk1"] } });
   });
 
@@ -529,7 +530,7 @@ describe("date exceptions", () => {
 
     await user.click(await screen.findByRole("button", { name: "Remove Thursday 24 December 2026" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The exception for Thursday 24 December 2026 has been removed.");
+    expect(await findStatus()).toHaveTextContent("The exception for Thursday 24 December 2026 has been removed.");
     expect(api.calls(REMOVE_XMAS)).toHaveLength(1);
   });
 
@@ -549,7 +550,7 @@ describe("date exceptions", () => {
     expect(within(confirm).getAllByRole("listitem")[0]).toHaveTextContent(TUESDAY9);
     await user.click(within(confirm).getByRole("button", { name: "Remove and cancel 2 bookings" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The exception for Thursday 24 December 2026 has been removed.");
+    expect(await findStatus()).toHaveTextContent("The exception for Thursday 24 December 2026 has been removed.");
     expect(api.calls(`${REMOVE_XMAS}?confirmAffectedBookingIds=bk1%2Cbk2`)).toHaveLength(1);
   });
 

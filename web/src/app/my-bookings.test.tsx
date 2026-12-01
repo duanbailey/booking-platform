@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json, me, mockApi, token } from "../test/api";
 import { booking, business, customerApi, KEYS, NOW, page } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T37: the customer's bookings. Story "Customer cancels or reschedules, subject to the cancellation window"
 // (specs/02-requirements.md); R2, R4 (actions not offered inside the window, inclusive of exactly N hours before),
@@ -144,7 +145,7 @@ describe("booking detail and cancel", () => {
     expect(api.calls(CANCEL)).toHaveLength(0);
     await user.click(within(confirm).getByRole("button", { name: "Cancel booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your booking has been cancelled.");
+    expect(await findStatus()).toHaveTextContent("Your booking has been cancelled.");
     expect(await screen.findByText("Cancelled by you")).toBeInTheDocument();
     expect(api.calls(CANCEL)[0]!.headers.get("Authorization")).toBe("Bearer a1");
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
@@ -254,7 +255,7 @@ describe("reschedule", () => {
     expect(screen.queryByLabelText("Staff")).not.toBeInTheDocument();
     await pickAndMove();
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your booking has been moved.");
+    expect(await findStatus()).toHaveTextContent("Your booking has been moved.");
     expect(url()).toBe("/bookings/bk1");
     expect(screen.getByText(`When: ${newWhen}`)).toBeInTheDocument();
     expect(api.calls(RESCHEDULE)[0]!.body).toEqual({ startUtc: "2026-12-03T15:00:00Z" });

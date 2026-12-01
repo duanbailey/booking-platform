@@ -6,6 +6,7 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, TextField, useFocusFirstInvalid } from "@/shared/ui/Field";
 import { Page } from "@/shared/ui/Page";
 import styles from "@/shared/ui/Form.module.css";
+import { Status } from "@/shared/ui/Status";
 
 // T35: story "User can recover a forgotten password". The answer is the same whether or not the account exists
 // (specs/07-nfr.md): the API always answers 202, and the page always says the same.
@@ -36,7 +37,7 @@ function ForgotPasswordPage() {
   if (answer && "sent" in answer) {
     return (
       <Page title="Forgot password">
-        <p role="status">If an account exists for that email, a link has been sent.</p>
+        <Status>If an account exists for that email, a link has been sent.</Status>
         <p><Link to="/">Back to log in</Link></p>
       </Page>
     );

@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { apiError, me, token, always, mockApi as baseMockApi, type Answer } from "../test/api";
 import { KEYS, page } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T35: invites, password recovery and profile. Stories "Invited user sets their password", "User can recover a
 // forgotten password", "User can change their password" (specs/02-requirements.md); forgot-password says the same
@@ -198,7 +199,7 @@ describe("profile", () => {
     await user.selectOptions(screen.getByLabelText("Time zone"), "Europe/London");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your profile has been saved.");
+    expect(await findStatus()).toHaveTextContent("Your profile has been saved.");
     expect(screen.getByRole("banner")).toHaveTextContent("Olive Oyl");
     const patch = api.calls(PATCH_ME)[0]!;
     expect(patch.body).toEqual({ name: "Olive Oyl", timeZone: "Europe/London" });
@@ -260,7 +261,7 @@ describe("change password", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Change password" })).toBeInTheDocument();
     await change("old password 1", "new password 1");
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your password has been changed.");
+    expect(await findStatus()).toHaveTextContent("Your password has been changed.");
     expect(url()).toBe("/profile");
     const changeCall = api.calls(CHANGE)[0]!;
     expect(changeCall.body).toEqual({ currentPassword: "old password 1", newPassword: "new password 1" });

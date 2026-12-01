@@ -11,6 +11,7 @@ import { fieldErrors, SelectField, TextField, useFocusFirstInvalid } from "@/sha
 import formStyles from "@/shared/ui/Form.module.css";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
+import { Status } from "@/shared/ui/Status";
 import styles from "./AdminOwners.module.css";
 
 // T42: the admin's screens (an admin can create owners and resend an owner's invite, and nothing else; specs/07-nfr.md).
@@ -57,7 +58,7 @@ function OwnersPage() {
 
   return (
     <Page title="Owners">
-      {message && <p role="status">{message}</p>}
+      {message && <Status>{message}</Status>}
       <p><Link to="/admin/owners/new">Add an owner</Link></p>
       {owners.length === 0
         ? <p>No owners yet.</p>
@@ -100,11 +101,11 @@ function OwnerItem({ owner }: { owner: OwnerSummary }) {
   return (
     <li>
       <p>{owner.businessName}, owned by {owner.ownerName} ({owner.ownerEmail})</p>
-      {state === "notPending" && <p role="status">{owner.ownerName} has already set their password.</p>}
+      {state === "notPending" && <Status>{owner.ownerName} has already set their password.</Status>}
       {owner.invitePending && state !== "notPending" && (
         <>
           <p>{owner.ownerName} hasn't set a password yet.</p>
-          {state === "sent" && <p role="status">A new invite has been sent to {owner.ownerEmail}.</p>}
+          {state === "sent" && <Status>A new invite has been sent to {owner.ownerEmail}.</Status>}
           {error !== null && <ErrorMessage error={error} />}
           <p>
             <button type="button" className={panel.secondary} disabled={state === "sending"} onClick={resend}

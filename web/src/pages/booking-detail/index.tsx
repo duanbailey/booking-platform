@@ -7,6 +7,7 @@ import { formatRange } from "@/shared/lib/time";
 import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
+import { Status } from "@/shared/ui/Status";
 import {
   BookingSummary, insideCancellationWindow, loadBookingWithNames, serviceName, staffName, WindowClosedMessage,
   type BookingWithNames,
@@ -48,8 +49,8 @@ function DetailPage() {
 
   return (
     <Page title={serviceName(booking, names)}>
-      {cancelled && <p role="status">Your booking has been cancelled.</p>}
-      {moved && !cancelled && <p role="status">Your booking has been moved.</p>}
+      {cancelled && <Status>Your booking has been cancelled.</Status>}
+      {moved && !cancelled && <Status>Your booking has been moved.</Status>}
       {error?.code === "CancellationWindowPassed" && <Alert><WindowClosedMessage booking={booking} business={business} /></Alert>}
       {error?.code === "BookingCancelled" && <Alert><p>This booking has already been cancelled.</p></Alert>}
       {error && !["CancellationWindowPassed", "BookingCancelled"].includes(error.code) && <ErrorMessage error={error} />}

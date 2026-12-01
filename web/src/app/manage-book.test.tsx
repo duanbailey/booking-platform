@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json } from "../test/api";
 import { booking, customerApi, haircut, NOW, ownerApi, page, staffApi } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T41: stories "Staff or owner books on behalf of a customer" and "Owner or staff overrides the minimum notice period"
 // (createBooking with customerEmail and overrideMinimumNotice, listSlots with ignoreMinimumNotice); R3, R4, R7, R8.
@@ -88,7 +89,7 @@ describe("booking for a customer", () => {
     expect(review).not.toHaveTextContent("inside the minimum notice");
     await user.click(within(review).getByRole("button", { name: "Book for customer" }));
 
-    expect(await screen.findByRole("status"))
+    expect(await findStatus())
       .toHaveTextContent("The booking has been made. A confirmation email is on its way to the customer.");
     expect(url()).toBe("/manage/bookings/bk9");
     const call = api.calls(BOOK)[0]!;
@@ -105,7 +106,7 @@ describe("booking for a customer", () => {
     expect(screen.queryByLabelText("Staff")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     expect(api.calls(SAM_SLOTS).length).toBeGreaterThan(0);
     expect(api.calls(ALL_SLOTS)).toHaveLength(0);
     expect(api.calls(BOOK)[0]!.body).toMatchObject({ staffId: "s2" });
@@ -216,7 +217,7 @@ describe("booking for a customer", () => {
       .toHaveTextContent("This is inside the minimum notice (2 hours); the override will be recorded.");
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     expect(api.calls(BOOK)[0]!.body).toMatchObject({ startUtc: soon.startUtc, overrideMinimumNotice: true });
   });
 
@@ -258,7 +259,7 @@ describe("booking for a customer", () => {
       .toHaveTextContent("Monday 30 November 2026, 14:00-15:00 America/New_York (UTC-05:00) with Olive Owner");
     await user.click(within(review).getByRole("button", { name: "Book anyway" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     const [first, second] = api.calls(BOOK);
     expect(second!.body).toMatchObject({ customerEmail: "cara@example.test", confirm: { affectedBookingIds: ["bk5"] } });
     expect(second!.headers.get("Idempotency-Key")).toBe(first!.headers.get("Idempotency-Key"));

@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json } from "../test/api";
 import { NOW, ownerApi, page, staffApi } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T40: story "Staff or owner blocks time off, which handles existing bookings" (R6; listTimeOff, createTimeOff,
 // deleteTimeOff in specs/04-api.openapi.yaml). Times are entered in the business's zone (R2). Screens and wording in
@@ -125,7 +126,7 @@ describe("blocking time off", () => {
     const form = await fill(user, { fromDate: "2026-12-02", fromTime: "10:00", toDate: "2026-12-02", toTime: "12:00" });
     await user.click(within(form).getByRole("button", { name: "Block time off" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Time off has been blocked.");
+    expect(await findStatus()).toHaveTextContent("Time off has been blocked.");
     expect(api.calls(BLOCK)[0]!.body).toEqual({ startUtc: "2026-12-02T15:00:00.000Z", endUtc: "2026-12-02T17:00:00.000Z" });
     expect(api.calls(LIST).length).toBeGreaterThan(1);
   });
@@ -169,7 +170,7 @@ describe("blocking time off", () => {
     const form = await fill(user, { fromDate: "2027-11-07", fromTime: "01:30", toDate: "2027-11-07", toTime: "03:00" });
     await user.click(within(form).getByRole("button", { name: "Block time off" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     expect(api.calls(BLOCK)[0]!.body).toEqual({ startUtc: "2027-11-07T05:30:00.000Z", endUtc: "2027-11-07T08:00:00.000Z" });
   });
 
@@ -203,7 +204,7 @@ describe("blocking time off", () => {
     expect(confirm).toHaveTextContent("Their customers will be told.");
     await user.click(within(confirm).getByRole("button", { name: "Block time off and cancel 1 booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Time off has been blocked.");
+    expect(await findStatus()).toHaveTextContent("Time off has been blocked.");
     expect(api.calls(BLOCK)[1]!.body).toEqual({
       startUtc: "2026-12-01T13:00:00.000Z", endUtc: "2026-12-01T17:00:00.000Z", confirm: { affectedBookingIds: ["bk1"] },
     });
@@ -250,7 +251,7 @@ describe("removing time off", () => {
 
     await user.click(await screen.findByRole("button", { name: `Remove time off ${HOLIDAY}` }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Time off has been removed.");
+    expect(await findStatus()).toHaveTextContent("Time off has been removed.");
     expect(api.calls(REMOVE)).toHaveLength(1);
   });
 

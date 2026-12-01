@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json, me, mockApi, pending, token, type Answer } from "../test/api";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T36: a customer finds and books a slot. Stories "Customer views open slots for a service and date range" and
 // "Customer books a slot and gets a confirmation" (specs/02-requirements.md); R2 (both zones, elapsed duration across
@@ -273,7 +274,7 @@ describe("booking", () => {
     expect(review).toHaveTextContent("Price: 45.00");
     await user.click(within(review).getByRole("button", { name: "Book" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your booking is confirmed. A confirmation email is on its way.");
+    expect(await findStatus()).toHaveTextContent("Your booking is confirmed. A confirmation email is on its way.");
     const call = calls.calls(BOOK)[0]!;
     expect(call.body).toEqual({ serviceId: "svc1", staffId: "s1", startUtc: "2026-11-30T19:00:00Z" });
     expect(call.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
@@ -339,7 +340,7 @@ describe("booking", () => {
     expect(review).toHaveTextContent("To cancel it, contact Cut & Dry.");
     await user.click(within(review).getByRole("button", { name: "Book anyway" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your booking is confirmed.");
+    expect(await findStatus()).toHaveTextContent("Your booking is confirmed.");
     const [first, second] = calls.calls(BOOK);
     expect(second!.body).toEqual({
       serviceId: "svc1", staffId: "s1", startUtc: "2026-11-30T19:00:00Z", confirm: { affectedBookingIds: ["old1"] },
@@ -386,7 +387,7 @@ describe("booking", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't reach the server.");
     await user.click(screen.getByRole("button", { name: "Book" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your booking is confirmed.");
+    expect(await findStatus()).toHaveTextContent("Your booking is confirmed.");
     const [first, second] = calls.calls(BOOK);
     expect(second!.headers.get("Idempotency-Key")).toBe(first!.headers.get("Idempotency-Key"));
   });
@@ -403,7 +404,7 @@ describe("booking", () => {
     user = await pick(/10:00-11:00 with Sam Staff/);
     await user.click(await screen.findByRole("button", { name: "Book" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     const [first, second] = calls.calls(BOOK);
     expect(second!.headers.get("Idempotency-Key")).not.toBe(first!.headers.get("Idempotency-Key"));
   });

@@ -11,6 +11,7 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, TextAreaField, TextField, useFocusFirstInvalid, wholeNumberOrText } from "@/shared/ui/Field";
 import formStyles from "@/shared/ui/Form.module.css";
 import { Page } from "@/shared/ui/Page";
+import { Status } from "@/shared/ui/Status";
 
 // T38: story "Owner defines services" (createService, updateService): add a service, or edit one sending only the
 // changed fields (a cleared description is null). Duration and buffer changes apply to new bookings only (ADR 0004).
@@ -147,7 +148,7 @@ function ServiceForm({ service, business, staffNames }: ServiceFormData) {
   return (
     <Page title={service ? `Edit ${service.name}` : "Add a service"}>
       <p><Link to="/business/services">All services</Link></p>
-      {nothingToSave && <p role="status">There are no changes to save.</p>}
+      {nothingToSave && <Status>There are no changes to save.</Status>}
       {error && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
       {fields.body && <Alert><p>{fields.body}</p></Alert>}
       <form method="post" noValidate ref={form} className={formStyles.form} onSubmit={save}>

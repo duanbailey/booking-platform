@@ -7,6 +7,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { apiError, me, pending, token, always, mockApi as baseMockApi, type Answer } from "../test/api";
 import { KEYS, page } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T34: session, login and sign-up. Stories "Owner can log in", "Staff can log in", "Customer can log in",
 // "Customer can sign up" (specs/02-requirements.md); login never reveals whether an account exists
@@ -281,7 +282,7 @@ describe("session", () => {
     mockApi({ [REFRESH]: [pending()] });
     renderApp("/");
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Loading…");
+    expect(await findStatus()).toHaveTextContent("Loading…");
   });
 
   it("shows the shared error when the API can't be reached on load", async () => {

@@ -8,6 +8,7 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, SelectField, TextField, useFocusFirstInvalid } from "@/shared/ui/Field";
 import { Page } from "@/shared/ui/Page";
 import styles from "@/shared/ui/Form.module.css";
+import { Status } from "@/shared/ui/Status";
 
 // T35: the profile (getMe, updateMe): name and time zone; the email is shown but the API can't change it.
 
@@ -43,8 +44,8 @@ function ProfilePage() {
 
   return (
     <Page title="Profile">
-      {answer && "saved" in answer && <p role="status">Your profile has been saved.</p>}
-      {!answer && passwordChanged && <p role="status">Your password has been changed.</p>}
+      {answer && "saved" in answer && <Status>Your profile has been saved.</Status>}
+      {!answer && passwordChanged && <Status>Your password has been changed.</Status>}
       {error && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
       {fields.body && <Alert><p>{fields.body}</p></Alert>}
       <p>Email: {user.email}</p>

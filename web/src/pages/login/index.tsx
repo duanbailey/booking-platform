@@ -8,6 +8,7 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, TextField, useFocusFirstInvalid } from "@/shared/ui/Field";
 import { Page } from "@/shared/ui/Page";
 import styles from "@/shared/ui/Form.module.css";
+import { Status } from "@/shared/ui/Status";
 
 // T34: stories "Owner can log in", "Staff can log in", "Customer can log in". Login never reveals whether an
 // account exists (specs/07-nfr.md): InvalidCredentials has one message.
@@ -52,7 +53,7 @@ function LoginPage() {
 
   return (
     <Page title="Log in">
-      {sessionEnded && !answer && <p role="status">Your session has ended. Please log in again.</p>}
+      {sessionEnded && !answer && <Status>Your session has ended. Please log in again.</Status>}
       {answer && <LoginError error={answer.error} />}
       <Form method="post" noValidate ref={form} className={styles.form}>
         <TextField label="Email" name="email" type="email" autoComplete="email" required error={fields.email} />

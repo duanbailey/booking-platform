@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json } from "../test/api";
 import { business, customerApi, haircut, NOW, ownerApi, page } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T38: the owner's business setup. Stories "Owner sets up their business", "Owner defines services", "Owner changes
 // the business's time zone" (specs/02-requirements.md); the R2, R3, R4, R6 and R8 settings; the confirm pattern
@@ -70,7 +71,7 @@ describe("business settings", () => {
     await user.type(screen.getByLabelText("Minimum notice (minutes)"), "60");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your settings have been saved.");
+    expect(await findStatus()).toHaveTextContent("Your settings have been saved.");
     expect(api.calls(SETTINGS)[0]!.body).toEqual({ name: "Cut & Colour", minNoticeMinutes: 60 });
   });
 
@@ -81,7 +82,7 @@ describe("business settings", () => {
 
     await user.click(await screen.findByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("There are no changes to save.");
+    expect(await findStatus()).toHaveTextContent("There are no changes to save.");
     expect(api.calls(SETTINGS)).toHaveLength(0);
   });
 
@@ -169,7 +170,7 @@ describe("time zone", () => {
     expect(screen.getByText("No changes yet.")).toBeInTheDocument();
     await chooseLondon();
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await findStatus()).toHaveTextContent(
       "The time zone is now Europe/London. Customers whose bookings now fall at a different local time have been told.");
     expect(api.calls(TZ_CHANGE)[0]!.body).toEqual({ timeZone: "Europe/London" });
     expect(await screen.findByText("Current time zone: Europe/London")).toBeInTheDocument();
@@ -184,7 +185,7 @@ describe("time zone", () => {
 
     await user.click(await screen.findByRole("button", { name: "Change time zone" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("That is already the business's time zone.");
+    expect(await findStatus()).toHaveTextContent("That is already the business's time zone.");
     expect(api.calls(TZ_CHANGE)).toHaveLength(0);
   });
 
@@ -209,7 +210,7 @@ describe("time zone", () => {
     expect(confirm).not.toHaveTextContent("The list has changed");
     await user.click(within(confirm).getByRole("button", { name: "Change and cancel 1 booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The time zone is now Europe/London.");
+    expect(await findStatus()).toHaveTextContent("The time zone is now Europe/London.");
     expect(api.calls(TZ_CHANGE)[1]!.body).toEqual({ timeZone: "Europe/London", confirm: { affectedBookingIds: ["bk1"] } });
   });
 
@@ -321,7 +322,7 @@ describe("services", () => {
     await user.type(screen.getByLabelText("Price"), "30.00");
     await user.click(screen.getByRole("button", { name: "Add service" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await findStatus()).toHaveTextContent(
       "Beard trim has been added. Customers can book it once staff are assigned to it.");
     expect(url()).toBe("/business/services");
     expect(api.calls(CREATE_SERVICE)[0]!.body).toEqual({
@@ -360,7 +361,7 @@ describe("services", () => {
     await user.type(screen.getByLabelText("Price"), "50.00");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Your changes to Haircut have been saved.");
+    expect(await findStatus()).toHaveTextContent("Your changes to Haircut have been saved.");
     expect(url()).toBe("/business/services");
     expect(api.calls(UPDATE_SERVICE)[0]!.body).toEqual({ description: null, price: "50.00" });
   });
@@ -372,7 +373,7 @@ describe("services", () => {
 
     await user.click(await screen.findByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("There are no changes to save.");
+    expect(await findStatus()).toHaveTextContent("There are no changes to save.");
     expect(api.calls(UPDATE_SERVICE)).toHaveLength(0);
   });
 

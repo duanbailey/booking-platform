@@ -8,6 +8,7 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, TextField, useFocusFirstInvalid } from "@/shared/ui/Field";
 import formStyles from "@/shared/ui/Form.module.css";
 import { Page } from "@/shared/ui/Page";
+import { Status } from "@/shared/ui/Status";
 import styles from "./OwnerStaff.module.css";
 
 // T39: stories "Owner adds staff" and "Owner removes staff": the business's active staff (listStaff), each linking to
@@ -50,7 +51,7 @@ function StaffListPage() {
   const message = (useLocation().state as { message?: string } | null)?.message;
   return (
     <Page title="Staff">
-      {message && <p role="status">{message}</p>}
+      {message && <Status>{message}</Status>}
       {staff.length === 0
         ? <p>No staff yet. Add someone, or yourself, so customers can book.</p>
         : (

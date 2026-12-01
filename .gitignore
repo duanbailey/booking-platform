@@ -26,3 +26,7 @@ crash.log
 worker/.package/
 infra/.build/
 web/dist/
+# The end-to-end suite (T44): Playwright's output and the seeded IDs
+web/test-results/
+web/playwright-report/
+web/e2e/.state.json

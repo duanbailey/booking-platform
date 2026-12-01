@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json } from "../test/api";
 import { haircut, KEYS, NOW, ownerApi, page } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T39a: story "Owner removes a service" (R6, reason ServiceRemoved; removeService in specs/04-api.openapi.yaml):
 // Remove on the service's edit page, asked first, then the shared confirm step; wording in specs/09-ui.md "Services".
@@ -73,7 +74,7 @@ describe("removing a service", () => {
 
     await removeFromPanel();
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Haircut has been removed.");
+    expect(await findStatus()).toHaveTextContent("Haircut has been removed.");
     expect(url()).toBe("/business/services");
     expect(api.calls(REMOVE)[0]!.body).toBeUndefined();
   });
@@ -92,7 +93,7 @@ describe("removing a service", () => {
     expect(confirm).toHaveTextContent("Their customers and staff will be told.");
     await user.click(within(confirm).getByRole("button", { name: "Remove and cancel 1 booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Haircut has been removed.");
+    expect(await findStatus()).toHaveTextContent("Haircut has been removed.");
     expect(url()).toBe("/business/services");
     expect(api.calls(REMOVE)[1]!.body).toEqual({ confirm: { affectedBookingIds: ["bk1"] } });
   });

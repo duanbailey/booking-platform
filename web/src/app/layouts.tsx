@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { LoaderFunctionArgs } from "react-router";
-import { Outlet, redirect, useLocation, useNavigate, useRouteError } from "react-router";
+import { Link, Outlet, redirect, useLocation, useNavigate, useRouteError } from "react-router";
 import { session, useSession } from "@/entities/session";
 import { safeNext, withNext } from "@/shared/lib/safeNext";
 import { ErrorMessage } from "@/shared/ui/ErrorMessage";
@@ -52,9 +52,11 @@ export function Loading() {
 
 /** Shown for an error no screen handled (a screen's own errorElement comes first). */
 export function RootError() {
+  // It replaces the whole app, header included, so it gives its own way out (T44).
   return (
     <Page title="Something went wrong">
       <ErrorMessage error={useRouteError()} />
+      <p><Link to="/">Go to the home page</Link></p>
     </Page>
   );
 }

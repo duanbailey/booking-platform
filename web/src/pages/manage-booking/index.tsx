@@ -11,6 +11,7 @@ import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
 import { serviceName, staffName } from "@/widgets/booking-summary";
 import { bookingTitle, cancelledBy, customerTime, loadManagedBooking, serviceRemoved, type ManagedBooking } from "@/widgets/managed-booking";
+import { Status } from "@/shared/ui/Status";
 
 // T41: a booking as its staff member or the owner sees it: detail, history (getBookingHistory: who made it, moves,
 // R3 overrides; ADR 0003) and cancel (cancelBooking), which no cancellation window limits for them (R4) and which is
@@ -67,8 +68,8 @@ function DetailPage() {
   return (
     <Page title={serviceName(booking, names)}>
       <p><Link to={`/manage/${business.id}/bookings`}>{owner ? "All bookings" : "Your bookings"}</Link></p>
-      {cancelled && <p role="status">The booking has been cancelled.</p>}
-      {message && !cancelled && <p role="status">{message}</p>}
+      {cancelled && <Status>The booking has been cancelled.</Status>}
+      {message && !cancelled && <Status>{message}</Status>}
       {error?.code === "BookingCancelled" && <Alert><p>This booking has already been cancelled.</p></Alert>}
       {error && error.code !== "BookingCancelled" && <ErrorMessage error={error} />}
       <p>{serviceName(booking, names)} with {staffName(booking, names)}</p>

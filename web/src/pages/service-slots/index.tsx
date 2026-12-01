@@ -8,6 +8,7 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
 import { refusalMessage, refusals, SlotList, SlotRange, type SlotRangeData } from "@/widgets/slot-picker";
+import { Status } from "@/shared/ui/Status";
 import { bookAction, slotsLoader, type BookAnswer, type SlotsData } from "./model";
 
 // T36: a service's slots and booking. Stories "Customer views open slots for a service and date range" and
@@ -71,7 +72,7 @@ function OpenSlots({ business, service, staffNames, range }: SlotsData & { range
     return frame(
       <section className={panel.panel} aria-labelledby="booked-heading">
         <h2 id="booked-heading">Booked</h2>
-        <p role="status">Your booking is confirmed. A confirmation email is on its way.</p>
+        <Status>Your booking is confirmed. A confirmation email is on its way.</Status>
         <BookingLines booking={booked} serviceName={service.name} staffName={staffName(booked.staffId)}
           yourTime={yourTime(booked)} />
         <button type="button" className={panel.secondary} onClick={() => setReview(null)}>Book another time</button>

@@ -9,6 +9,7 @@ import { fieldErrors, TextField, useFocusFirstInvalid, wholeNumberOrText } from 
 import formStyles from "@/shared/ui/Form.module.css";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
+import { Status } from "@/shared/ui/Status";
 
 // T38: story "Owner sets up their business": the name and the R3, R4 and R8 settings (updateBusinessSettings), and
 // the shareable link (/b/{businessId}) to copy. Only changed fields are sent, so the others keep their values.
@@ -68,8 +69,8 @@ function SettingsPage() {
   return (
     <Page title="Business settings">
       <ShareLink businessId={business.id} />
-      {nothingToSave && <p role="status">There are no changes to save.</p>}
-      {!nothingToSave && answer && "saved" in answer && <p role="status">Your settings have been saved.</p>}
+      {nothingToSave && <Status>There are no changes to save.</Status>}
+      {!nothingToSave && answer && "saved" in answer && <Status>Your settings have been saved.</Status>}
       {error && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
       {fields.body && <Alert><p>{fields.body}</p></Alert>}
       <form method="post" noValidate ref={form} className={formStyles.form} onSubmit={save}

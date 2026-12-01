@@ -18,6 +18,8 @@ describe("root route", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByText("We couldn't find what you were looking for.")).toBeInTheDocument();
     expect(document.title).toBe("Page not found · Booking platform");
+    // A way out for a visitor, who has no header (T44): `/` is login, or home for someone logged in.
+    expect(screen.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   });
 
   it("shows the shared error message for an error a screen doesn't handle", async () => {
@@ -27,6 +29,8 @@ describe("root route", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong on our side. Please try again.");
     expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeInTheDocument();
+    // The error page replaces the whole app, header included, so it needs its own way out (T44).
+    expect(screen.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   });
 
   it("has no accessibility violations on the not-found page", async () => {

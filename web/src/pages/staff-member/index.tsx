@@ -10,6 +10,7 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors } from "@/shared/ui/Field";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
+import { Status } from "@/shared/ui/Status";
 import styles from "./StaffMember.module.css";
 
 // T39: a staff member as the owner sees them (getStaff): their email, the invite while it is pending (resendInvite),
@@ -75,7 +76,7 @@ function MemberPage() {
   return (
     <Page title={member.name}>
       <p><Link to="/business/staff">All staff</Link></p>
-      {message && <p role="status">{message}</p>}
+      {message && <Status>{message}</Status>}
       <p>Email: {member.email}</p>
       {removed && <p>{member.name} was removed from {business.name}. To bring them back, add them again with their email.</p>}
       {!removed && (
@@ -122,7 +123,7 @@ function Invite({ member }: { member: StaffDetails }) {
   const answer = useAnswer(fetcher, attempt);
   const error = answer && "error" in answer ? answer.error : null;
 
-  if (error?.code === "InviteNotPending") return <p role="status">{member.name} has already set their password.</p>;
+  if (error?.code === "InviteNotPending") return <Status>{member.name} has already set their password.</Status>;
   if (!member.invitePending) return null;
 
   function resend() {
@@ -135,7 +136,7 @@ function Invite({ member }: { member: StaffDetails }) {
   return (
     <>
       <p>{member.name} hasn't set a password yet.</p>
-      {answer && "done" in answer && <p role="status">A new invite has been sent to {member.email}.</p>}
+      {answer && "done" in answer && <Status>A new invite has been sent to {member.email}.</Status>}
       {error && <ErrorMessage error={error} />}
       <p>
         <button type="button" className={panel.secondary} disabled={busy} onClick={resend}>
@@ -190,8 +191,8 @@ function Services({ member, services }: { member: StaffDetails; services: Servic
           </label>
         ))}
       </fieldset>
-      {nothingToSave && <p role="status">There are no changes to save.</p>}
-      {answer && "done" in answer && <p role="status">{member.name}'s services have been saved.</p>}
+      {nothingToSave && <Status>There are no changes to save.</Status>}
+      {answer && "done" in answer && <Status>{member.name}'s services have been saved.</Status>}
       {fieldError && <Alert><p>{fieldError}</p></Alert>}
       {error && !fieldError && <ErrorMessage error={error} />}
       <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save services"}</button>

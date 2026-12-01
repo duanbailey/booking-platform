@@ -32,7 +32,7 @@ function layerRule(layer) {
 }
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "src/shared/api/schema.d.ts"] },
+  { ignores: ["dist", "node_modules", "src/shared/api/schema.d.ts", "test-results", "playwright-report"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -45,6 +45,6 @@ export default tseslint.config(
     },
   },
   { files: ["src/**/*.tsx"], ...jsxA11y.flatConfigs.recommended },
-  { files: ["vite.config.ts", "eslint.config.js", "scripts/**"], languageOptions: { globals: { ...globals.node } } },
+  { files: ["vite.config.ts", "eslint.config.js", "scripts/**", "playwright.config.ts", "e2e/**"], languageOptions: { globals: { ...globals.node } } },
   ...layers.flatMap(layerRule),
 );

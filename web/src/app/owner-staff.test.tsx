@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json } from "../test/api";
 import { customerApi, haircut, KEYS, NOW, ownerApi, page } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T39: the owner manages staff. Stories "Owner adds staff", "Owner removes staff" (R6, reason StaffRemoved) and
 // "Owner assigns staff to services" (specs/02-requirements.md); getStaff, addStaff, removeStaff, setStaffServices and
@@ -99,7 +100,7 @@ describe("staff list", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     // The name the API answers: an existing account keeps its own.
-    expect(await screen.findByRole("status")).toHaveTextContent("Ann Account has been added. Choose the services they perform.");
+    expect(await findStatus()).toHaveTextContent("Ann Account has been added. Choose the services they perform.");
     expect(url()).toBe("/business/staff/s3");
     expect(api.calls(ADD)[0]!.body).toEqual({ name: "Ann Typed", email: "ann@example.test" });
   });
@@ -119,7 +120,7 @@ describe("staff list", () => {
 
     await user.click(screen.getByRole("button", { name: "Add" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Olive Owner has been added. Choose the services they perform.");
+    expect(await findStatus()).toHaveTextContent("Olive Owner has been added. Choose the services they perform.");
     expect(url()).toBe("/business/staff/s1");
     expect(screen.queryByRole("button", { name: "Resend invite" })).not.toBeInTheDocument();
     expect(api.calls(ADD)[0]!.body).toEqual({ name: "Olive Owner", email: "olive@example.test" });
@@ -162,7 +163,7 @@ describe("staff list", () => {
     await user.click(within(screen.getByRole("region", { name: /^Remove Sam Staff from Cut & Dry\?/ }))
       .getByRole("button", { name: "Remove Sam Staff" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Sam Staff has been removed.");
+    expect(await findStatus()).toHaveTextContent("Sam Staff has been removed.");
     expect(url()).toBe("/business/staff");
   });
 
@@ -205,7 +206,7 @@ describe("staff member", () => {
 
     await user.click(await screen.findByRole("button", { name: "Resend invite" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("A new invite has been sent to sam@example.test.");
+    expect(await findStatus()).toHaveTextContent("A new invite has been sent to sam@example.test.");
     expect(api.calls(RESEND_SAM)).toHaveLength(1);
   });
 
@@ -219,9 +220,9 @@ describe("staff member", () => {
 
     await user.click(await screen.findByRole("button", { name: "Resend invite" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Sam Staff has already set their password.");
+    expect(await findStatus()).toHaveTextContent("Sam Staff has already set their password.");
     await waitFor(() => expect(fetchCount(GET_SAM)).toBe(2)); // reloaded: the invite is no longer pending
-    expect(screen.getByRole("status")).toHaveTextContent("Sam Staff has already set their password.");
+    expect(await findStatus()).toHaveTextContent("Sam Staff has already set their password.");
     expect(screen.queryByRole("button", { name: "Resend invite" })).not.toBeInTheDocument();
     expect(screen.queryByText("Sam Staff hasn't set a password yet.")).not.toBeInTheDocument();
   });
@@ -253,7 +254,7 @@ describe("staff member", () => {
     await user.click(await screen.findByRole("checkbox", { name: "Beard trim" }));
     await user.click(screen.getByRole("button", { name: "Save services" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Sam Staff's services have been saved.");
+    expect(await findStatus()).toHaveTextContent("Sam Staff's services have been saved.");
     expect(api.calls(SET_SAM)[0]!.body).toEqual({ serviceIds: ["svc2", "svc1"] });
   });
 
@@ -268,9 +269,9 @@ describe("staff member", () => {
 
     await user.click(screen.getByRole("button", { name: "Save services" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Sam Staff's services have been saved.");
+    expect(await findStatus()).toHaveTextContent("Sam Staff's services have been saved.");
     await waitFor(() => expect(fetchCount(GET_SAM)).toBe(2)); // reloaded after the save
-    expect(screen.getByRole("status")).toHaveTextContent("Sam Staff's services have been saved.");
+    expect(await findStatus()).toHaveTextContent("Sam Staff's services have been saved.");
     expect(screen.getByRole("checkbox", { name: "Beard trim" })).toBeChecked();
   });
 
@@ -281,7 +282,7 @@ describe("staff member", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("checkbox", { name: "Beard trim" }));
     await user.click(screen.getByRole("button", { name: "Save services" }));
-    await screen.findByRole("status");
+    await findStatus();
 
     await router.navigate("/business/staff/s1");
 
@@ -299,7 +300,7 @@ describe("staff member", () => {
     await user.click(await screen.findByRole("checkbox", { name: "Haircut" }));
     await user.click(screen.getByRole("button", { name: "Save services" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     expect(api.calls(SET_SAM)[0]!.body).toEqual({ serviceIds: [] });
   });
 
@@ -310,7 +311,7 @@ describe("staff member", () => {
 
     await user.click(await screen.findByRole("button", { name: "Save services" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("There are no changes to save.");
+    expect(await findStatus()).toHaveTextContent("There are no changes to save.");
     expect(api.calls(SET_SAM)).toHaveLength(0);
   });
 
@@ -393,7 +394,7 @@ describe("staff member", () => {
     expect(confirm).not.toHaveTextContent("The list has changed");
     await user.click(within(confirm).getByRole("button", { name: "Remove and cancel 1 booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Sam Staff has been removed.");
+    expect(await findStatus()).toHaveTextContent("Sam Staff has been removed.");
     expect(url()).toBe("/business/staff");
     expect(api.calls(REMOVE_SAM)[1]!.body).toEqual({ confirm: { affectedBookingIds: ["bk1"] } });
   });

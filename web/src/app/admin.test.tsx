@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json, me, mockApi, token, type Answer } from "../test/api";
 import { business, customerApi, KEYS, NOW, ownerApi, page } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T42: the admin's screens. Story "Admin creates an owner and their business" (specs/02-requirements.md); createOwner,
 // listOwners (added for T42, 2026-11-30) and resendInvite (specs/04-api.openapi.yaml); an admin can create owners and
@@ -105,7 +106,7 @@ describe("owners list", () => {
 
     await user.click(await screen.findByRole("button", { name: "Resend invite to olive@example.test" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("A new invite has been sent to olive@example.test.");
+    expect(await findStatus()).toHaveTextContent("A new invite has been sent to olive@example.test.");
     expect(api.calls(RESEND_OLIVE)).toHaveLength(1);
   });
 
@@ -116,7 +117,7 @@ describe("owners list", () => {
 
     await user.click(await screen.findByRole("button", { name: "Resend invite to olive@example.test" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Olive Owner has already set their password.");
+    expect(await findStatus()).toHaveTextContent("Olive Owner has already set their password.");
     expect(screen.queryByRole("button", { name: /Resend invite/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Olive Owner hasn't set a password yet.")).not.toBeInTheDocument();
   });
@@ -166,7 +167,7 @@ describe("add an owner", () => {
     await user.selectOptions(zone, "Europe/London");
     await user.click(screen.getByRole("button", { name: "Create" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Cut & Dry has been created. olive@example.test has been emailed.");
+    expect(await findStatus()).toHaveTextContent("Cut & Dry has been created. olive@example.test has been emailed.");
     expect(url()).toBe("/admin/owners");
     expect(api.calls(CREATE)[0]!.body).toEqual({
       ownerName: "Olive Owner", ownerEmail: "olive@example.test", businessName: "Cut & Dry", businessTimeZone: "Europe/London",

@@ -13,6 +13,7 @@ import { fieldErrors } from "@/shared/ui/Field";
 import fieldStyles from "@/shared/ui/Field.module.css";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
+import { Status } from "@/shared/ui/Status";
 
 // T38: story "Owner changes the business's time zone" (R2, R6): change it, confirming the bookings it would cancel
 // (the shared R6 confirm step), and list past changes. Wording in specs/09-ui.md "Time zone".
@@ -93,12 +94,12 @@ function TimeZonePage() {
   return (
     <Page title="Time zone">
       <p>Current time zone: {business.timeZone}</p>
-      {already && <p role="status">That is already the business's time zone.</p>}
+      {already && <Status>That is already the business's time zone.</Status>}
       {answer && "changed" in answer && (
-        <p role="status">
+        <Status>
           The time zone is now {answer.changed.timeZone}. Customers whose bookings now fall at a different local time
           have been told.
-        </p>
+        </Status>
       )}
       {error && affected.length === 0 && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
       <div className={fieldStyles.field}>

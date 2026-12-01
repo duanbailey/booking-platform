@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../test/axe";
 import { always, apiError, json } from "../test/api";
 import { booking, customerApi, haircut, NOW, ownerApi, page, staffApi } from "../test/world";
 import { routes } from "./routes";
+import { findStatus } from "../test/status";
 
 // T41: a booking as its staff member or the owner sees it: detail and history (getBooking, getBookingHistory: R3
 // overrides, ADR 0003 moves), cancel without the customer's window (cancelBooking, R4) and reschedule (rescheduleBooking:
@@ -170,7 +171,7 @@ describe("cancelling as staff or owner", () => {
       + "America/New_York (UTC-05:00). The customer will be told.");
     await user.click(within(ask).getByRole("button", { name: "Cancel booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The booking has been cancelled.");
+    expect(await findStatus()).toHaveTextContent("The booking has been cancelled.");
     expect(await screen.findByText("Cancelled by Cut & Dry")).toBeInTheDocument();
     expect(api.calls(CANCEL)).toHaveLength(1);
   });
@@ -239,7 +240,7 @@ describe("rescheduling as staff or owner", () => {
     expect(review).not.toHaveTextContent("inside the minimum notice");
     await user.click(within(review).getByRole("button", { name: "Move booking" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The booking has been moved.");
+    expect(await findStatus()).toHaveTextContent("The booking has been moved.");
     expect(url()).toBe("/manage/bookings/bk2");
     expect(api.calls(MOVE)[0]!.body).toEqual({ startUtc: samSlot.startUtc, staffId: "s2" });
   });
@@ -258,7 +259,7 @@ describe("rescheduling as staff or owner", () => {
       .toHaveTextContent(`Move the booking from ${SAMS_TIME} to Friday 4 December 2026, 10:00-11:00 America/New_York (UTC-05:00) with Olive Owner?`);
     await user.click(screen.getByRole("button", { name: "Move booking" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     expect(api.calls(MOVE)[0]!.body).toEqual({ startUtc: oliveSlot.startUtc, staffId: "s1" });
   });
 
@@ -279,7 +280,7 @@ describe("rescheduling as staff or owner", () => {
       .toHaveTextContent("This is inside the minimum notice (2 hours); the override will be recorded.");
     await user.click(screen.getByRole("button", { name: "Move booking" }));
 
-    await screen.findByRole("status");
+    await findStatus();
     expect(api.calls(MOVE)[0]!.body).toEqual({ startUtc: soon.startUtc, staffId: "s2", overrideMinimumNotice: true });
     expect(url()).toBe("/manage/bookings/bk2");
   });
