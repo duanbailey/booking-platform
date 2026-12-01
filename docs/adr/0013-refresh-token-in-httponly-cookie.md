@@ -28,4 +28,5 @@ ADR 0010 returns the access token and the refresh token in the response body, an
 - An API change, made in T32: the auth operations and the `AuthToken` schema in specs/04-api.openapi.yaml, the auth endpoints, their tests, and the requests in `BookingPlatform.Api.http`.
 - Clients other than a browser must keep cookies. There are none apart from the tests and the `.http` file.
 - `Secure` cookies need HTTPS, which CloudFront provides; browsers also accept them on `http://localhost`, so local development works through the Vite proxy.
+  Amended 2026-11-30 (T44): not every browser does. Playwright's WebKit stores the cookie but doesn't send it to `http://localhost`, so a reload logged out there. Local development and the end-to-end suite now serve the app over HTTPS (`@vitejs/plugin-basic-ssl`, a self-signed certificate); whether real Safari sends it is in [docs/manual-checks.md](../manual-checks.md).
 - The app is logged out when the cookie is gone (cleared by the user, or 30 days without a visit), as before.

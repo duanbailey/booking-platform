@@ -77,6 +77,17 @@ NVDA (free) with Firefox or Chrome on Windows; VoiceOver with Safari on macOS an
 - **Lists and buttons make sense out of context:** slot buttons ("09:00-10:00 with Sam Ortiz"), "View" links on
   bookings, "Remove Monday, hours 1", "Resend invite to …".
 
+## Zoom and text
+
+In one desktop browser, on a few long screens (sign up, weekly hours, book for a customer, the slots page):
+
+- **200% text** (WCAG 1.4.4): with the browser's text-only zoom at 200% (Firefox: View, Zoom, Zoom Text Only), all
+  text stays readable and nothing is cut off or overlaps.
+- **Text spacing** (WCAG 1.4.12): with line height 1.5, paragraph spacing 2x, letter spacing 0.12em and word spacing
+  0.16em (a text-spacing bookmarklet or browser extension applies these), no text is cut off or overlaps.
+
+The suite already checks that nothing scrolls sideways at 320 px on four screens (WCAG 1.4.10).
+
 ## Screens
 
 Every screen in specs/09-ui.md "Routes". For each, do the keyboard pass (Tab order, focus ring, nothing unreachable,
