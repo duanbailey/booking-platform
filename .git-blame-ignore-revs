@@ -1,0 +1,4 @@
+# Formatting-only commits, skipped by git blame (GitHub reads this file; locally: git config blame.ignoreRevsFile .git-blame-ignore-revs)
+
+# Format: baseline run of dotnet format and Prettier
+17c6aca89be58512322e0badf716e0cf9c922b7a
