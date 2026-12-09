@@ -3,8 +3,20 @@
 // night), and the duration as elapsed time. Kept in step with the worker by the same test cases.
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-  "November", "December"];
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -12,8 +24,14 @@ function formatterFor(zone: string): Intl.DateTimeFormat {
   let formatter = formatters.get(zone);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: zone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric",
-      second: "numeric", hourCycle: "h23",
+      timeZone: zone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+      hourCycle: "h23",
     });
     formatters.set(zone, formatter);
   }
@@ -34,15 +52,23 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** The instant's wall-clock date, time and UTC offset in the zone. */
 function local(instant: Date, zone: string): LocalTime {
   if (Number.isNaN(instant.getTime())) throw new RangeError("Not a timestamp.");
-  const parts = Object.fromEntries(formatterFor(zone).formatToParts(instant).map((p) => [p.type, p.value]));
-  const [year, month, day, hour, minute, second] =
-    ["year", "month", "day", "hour", "minute", "second"].map((k) => Number(parts[k])) as
-      [number, number, number, number, number, number];
+  const parts = Object.fromEntries(
+    formatterFor(zone)
+      .formatToParts(instant)
+      .map((p) => [p.type, p.value]),
+  );
+  const [year, month, day, hour, minute, second] = ["year", "month", "day", "hour", "minute", "second"].map((k) =>
+    Number(parts[k]),
+  ) as [number, number, number, number, number, number];
   const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
   const offsetMinutes = Math.round((wallAsUtc - Math.floor(instant.getTime() / 1000) * 1000) / 60000);
   const isoDate = `${year}-${pad(month)}-${pad(day)}`;
   return {
-    isoDate, date: formatDate(isoDate), time: `${pad(hour)}:${pad(minute)}`, offset: formatOffset(offsetMinutes), offsetMinutes,
+    isoDate,
+    date: formatDate(isoDate),
+    time: `${pad(hour)}:${pad(minute)}`,
+    offset: formatOffset(offsetMinutes),
+    offsetMinutes,
   };
 }
 

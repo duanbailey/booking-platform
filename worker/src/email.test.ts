@@ -6,7 +6,12 @@ import { loadConfig } from './config';
 describe('SES email sender', () => {
   it('sends a simple text and HTML email from the configured address and returns the message ID', async () => {
     const commands: SendEmailCommand[] = [];
-    const client = { send: async (command: SendEmailCommand) => { commands.push(command); return { MessageId: 'ses-1', $metadata: {} }; } };
+    const client = {
+      send: async (command: SendEmailCommand) => {
+        commands.push(command);
+        return { MessageId: 'ses-1', $metadata: {} };
+      },
+    };
     const sender = new SesEmailSender(client, 'Bookings <bookings@example.test>');
 
     const id = await sender.send({ to: 'ann@example.test', subject: 'Hi', text: 'Plain', html: '<p>Rich</p>' });
@@ -26,7 +31,15 @@ describe('SES email sender', () => {
 
   it('leaves out the HTML part when there is none', async () => {
     const commands: SendEmailCommand[] = [];
-    const sender = new SesEmailSender({ send: async (c: SendEmailCommand) => { commands.push(c); return { MessageId: 'x', $metadata: {} }; } }, 'a@example.test');
+    const sender = new SesEmailSender(
+      {
+        send: async (c: SendEmailCommand) => {
+          commands.push(c);
+          return { MessageId: 'x', $metadata: {} };
+        },
+      },
+      'a@example.test',
+    );
 
     await sender.send({ to: 'b@example.test', subject: 's', text: 't' });
 
@@ -44,18 +57,29 @@ describe('SES email sender', () => {
   const realSes = process.env.BOOKING_TEST_SES_FROM && process.env.BOOKING_TEST_SES_TO ? it : it.skip;
   realSes('[RealAws] sends through SES', async () => {
     const sender = new SesEmailSender(new SESv2Client({}), process.env.BOOKING_TEST_SES_FROM!);
-    const id = await sender.send({ to: process.env.BOOKING_TEST_SES_TO!, subject: 'Booking platform real-AWS test', text: 'Test email (ADR 0007).' });
+    const id = await sender.send({
+      to: process.env.BOOKING_TEST_SES_TO!,
+      subject: 'Booking platform real-AWS test',
+      text: 'Test email (ADR 0007).',
+    });
     expect(id).toBeTruthy();
   });
 });
 
 describe('config', () => {
   const complete = {
-    DB_HOST: 'db', DB_PORT: '3306', DB_USER: 'worker', DB_PASSWORD: 'pw', DB_NAME: 'booking', EMAIL_FROM: 'bookings@example.test',
-    REMINDER_GROUP: 'booking-reminders', REMINDER_TARGET_ARN: 'arn:aws:sqs:eu-west-2:123456789012:events.fifo',
+    DB_HOST: 'db',
+    DB_PORT: '3306',
+    DB_USER: 'worker',
+    DB_PASSWORD: 'pw',
+    DB_NAME: 'booking',
+    EMAIL_FROM: 'bookings@example.test',
+    REMINDER_GROUP: 'booking-reminders',
+    REMINDER_TARGET_ARN: 'arn:aws:sqs:eu-west-2:123456789012:events.fifo',
     REMINDER_ROLE_ARN: 'arn:aws:iam::123456789012:role/scheduler-send',
     REMINDER_DLQ_ARN: 'arn:aws:sqs:eu-west-2:123456789012:reminders-dlq',
-    APP_BASE_URL: 'https://app.example.test/', APP_NAME: 'Bookly',
+    APP_BASE_URL: 'https://app.example.test/',
+    APP_NAME: 'Bookly',
   };
 
   it('reads the database, From address and reminder settings from the environment (T25)', () => {
@@ -76,12 +100,20 @@ describe('config', () => {
     const arn = 'arn:aws:secretsmanager:us-east-2:123456789012:secret:worker-db';
     const config = loadConfig({ ...complete, DB_PASSWORD: undefined, DB_PASSWORD_SECRET_ARN: arn });
 
-    expect(config.database).toEqual({ host: 'db', port: 3306, user: 'worker', passwordSecretArn: arn, database: 'booking' });
+    expect(config.database).toEqual({
+      host: 'db',
+      port: 3306,
+      user: 'worker',
+      passwordSecretArn: arn,
+      database: 'booking',
+    });
   });
 
   it('needs exactly one of DB_PASSWORD and DB_PASSWORD_SECRET_ARN (T27b)', () => {
     expect(() => loadConfig({ ...complete, DB_PASSWORD: undefined })).toThrow('DB_PASSWORD or DB_PASSWORD_SECRET_ARN');
-    expect(() => loadConfig({ ...complete, DB_PASSWORD_SECRET_ARN: 'arn:x' })).toThrow('only one of DB_PASSWORD and DB_PASSWORD_SECRET_ARN');
+    expect(() => loadConfig({ ...complete, DB_PASSWORD_SECRET_ARN: 'arn:x' })).toThrow(
+      'only one of DB_PASSWORD and DB_PASSWORD_SECRET_ARN',
+    );
   });
 
   it('requires the reminder dead-letter queue (T27b)', () => {
@@ -93,21 +125,34 @@ describe('config', () => {
   });
 
   it('rejects an APP_BASE_URL that is not an http(s) URL, without echoing it (T26)', () => {
-    for (const value of ['app.example.test', 'ftp://app.example.test', 'https://app.example.test/?x=1', 'https://app.example.test/#x']) {
-      expect(() => loadConfig({ ...complete, APP_BASE_URL: value })).toThrow(expect.objectContaining({
-        message: expect.stringContaining('APP_BASE_URL'),
-      }));
+    for (const value of [
+      'app.example.test',
+      'ftp://app.example.test',
+      'https://app.example.test/?x=1',
+      'https://app.example.test/#x',
+    ]) {
+      expect(() => loadConfig({ ...complete, APP_BASE_URL: value })).toThrow(
+        expect.objectContaining({
+          message: expect.stringContaining('APP_BASE_URL'),
+        }),
+      );
     }
-    expect(loadConfig({ ...complete, APP_BASE_URL: 'http://localhost:5173/app' }).app.baseUrl).toBe('http://localhost:5173/app');
+    expect(loadConfig({ ...complete, APP_BASE_URL: 'http://localhost:5173/app' }).app.baseUrl).toBe(
+      'http://localhost:5173/app',
+    );
   });
 
   it('requires the reminder settings (T25)', () => {
-    expect(() => loadConfig({ ...complete, REMINDER_GROUP: undefined, REMINDER_ROLE_ARN: '' })).toThrow('REMINDER_GROUP, REMINDER_ROLE_ARN');
+    expect(() => loadConfig({ ...complete, REMINDER_GROUP: undefined, REMINDER_ROLE_ARN: '' })).toThrow(
+      'REMINDER_GROUP, REMINDER_ROLE_ARN',
+    );
   });
 
   it('names every missing setting, but never a value', () => {
     expect(() => loadConfig({ ...complete, DB_HOST: undefined, EMAIL_FROM: '' })).toThrow('DB_HOST, EMAIL_FROM');
-    expect(() => loadConfig({ ...complete, DB_HOST: undefined })).toThrow(expect.objectContaining({ message: expect.not.stringContaining('pw') }));
+    expect(() => loadConfig({ ...complete, DB_HOST: undefined })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('pw') }),
+    );
   });
 
   it('rejects a port that is not a number', () => {

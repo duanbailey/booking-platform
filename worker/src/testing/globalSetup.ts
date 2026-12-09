@@ -3,7 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createDatabase, createWorkerUser, TEST_DATABASE_VARIABLE, WORKER_PASSWORD_VARIABLE, WORKER_USER_VARIABLE } from './mysql';
+import {
+  createDatabase,
+  createWorkerUser,
+  TEST_DATABASE_VARIABLE,
+  WORKER_PASSWORD_VARIABLE,
+  WORKER_USER_VARIABLE,
+} from './mysql';
 
 /**
  * Jest global setup (T23, decided 2026-11-23): one throwaway database per run, its schema generated from the EF Core
@@ -27,7 +33,12 @@ export default async function globalSetup(): Promise<void> {
 
     const user = name.replace('worker_test_', 'wt_'); // MySQL user names are at most 32 characters
     const password = randomUUID();
-    await createWorkerUser(name, user, password, readFileSync(join(repoRoot, 'worker', 'db', 'worker-grants.sql'), 'utf8'));
+    await createWorkerUser(
+      name,
+      user,
+      password,
+      readFileSync(join(repoRoot, 'worker', 'db', 'worker-grants.sql'), 'utf8'),
+    );
     process.env[WORKER_USER_VARIABLE] = user;
     process.env[WORKER_PASSWORD_VARIABLE] = password;
   } finally {

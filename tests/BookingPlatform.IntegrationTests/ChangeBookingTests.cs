@@ -561,9 +561,19 @@ public class ChangeBookingTests(FrozenClockApiFixture fixture) : IClassFixture<F
             // Staff B gets a booking at that time while the move waits; the move must see it.
             await held.ExecuteAsync(Sql.InsertBookingSql, new
             {
-                id = Guid.NewGuid(), staff = shop.StaffB, service = shop.ServiceId, customer = shop.UserA, start = On(Day, 10), end = On(Day, 11),
-                blockedStart = On(Day, 9, 45), blockedEnd = On(Day, 11, 15), status = "Confirmed", now = fixture.Now,
-                cancelledAt = (DateTime?)null, cancelledBy = (Guid?)null, reason = (string?)null,
+                id = Guid.NewGuid(),
+                staff = shop.StaffB,
+                service = shop.ServiceId,
+                customer = shop.UserA,
+                start = On(Day, 10),
+                end = On(Day, 11),
+                blockedStart = On(Day, 9, 45),
+                blockedEnd = On(Day, 11, 15),
+                status = "Confirmed",
+                now = fixture.Now,
+                cancelledAt = (DateTime?)null,
+                cancelledBy = (Guid?)null,
+                reason = (string?)null,
             });
             await held.CommitAsync();
         }

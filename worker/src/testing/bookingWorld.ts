@@ -25,17 +25,43 @@ export const DEFAULT_NOW = '2026-11-20T10:00:00Z';
 export async function bookingWorld(pools: { pool: Pool; worker: Pool }, options: { now?: string } = {}) {
   const { pool, worker } = pools;
   const tag = randomUUID().slice(0, 8);
-  const ownerUser = await insertUser(pool, { name: 'Olive Owner', email: `olive-${tag}@example.test`, timeZone: 'America/New_York' });
-  const samUser = await insertUser(pool, { name: 'Sam Staff', email: `sam-${tag}@example.test`, timeZone: 'America/New_York' });
-  const kimUser = await insertUser(pool, { name: 'Kim Staff', email: `kim-${tag}@example.test`, timeZone: 'America/Chicago' });
-  const customer = await insertUser(pool, { name: 'Ann Customer', email: `ann-${tag}@example.test`, timeZone: 'Europe/London' });
-  const businessId = await insertBusiness(pool, { ownerUserId: ownerUser, name: 'Cut & Dry', timeZone: 'America/New_York' });
+  const ownerUser = await insertUser(pool, {
+    name: 'Olive Owner',
+    email: `olive-${tag}@example.test`,
+    timeZone: 'America/New_York',
+  });
+  const samUser = await insertUser(pool, {
+    name: 'Sam Staff',
+    email: `sam-${tag}@example.test`,
+    timeZone: 'America/New_York',
+  });
+  const kimUser = await insertUser(pool, {
+    name: 'Kim Staff',
+    email: `kim-${tag}@example.test`,
+    timeZone: 'America/Chicago',
+  });
+  const customer = await insertUser(pool, {
+    name: 'Ann Customer',
+    email: `ann-${tag}@example.test`,
+    timeZone: 'Europe/London',
+  });
+  const businessId = await insertBusiness(pool, {
+    ownerUserId: ownerUser,
+    name: 'Cut & Dry',
+    timeZone: 'America/New_York',
+  });
   const serviceId = await insertService(pool, { businessId, name: 'Haircut' });
   const beardId = await insertService(pool, { businessId, name: 'Beard trim' });
   const sam = await insertStaff(pool, { businessId, userId: samUser });
   const kim = await insertStaff(pool, { businessId, userId: kimUser });
   const ownerStaff = await insertStaff(pool, { businessId, userId: ownerUser });
-  const bookingId = await insertBooking(pool, { staffId: sam, serviceId, customerId: customer, startUtc: SLOT_START, endUtc: SLOT_END });
+  const bookingId = await insertBooking(pool, {
+    staffId: sam,
+    serviceId,
+    customerId: customer,
+    startUtc: SLOT_START,
+    endUtc: SLOT_END,
+  });
 
   const email = new FakeEmailSender();
   const scheduler = new FakeReminderScheduler();
@@ -56,8 +82,25 @@ export async function bookingWorld(pools: { pool: Pool; worker: Pool }, options:
     return email.sent.filter((e) => e.to === address);
   };
   return {
-    ownerUser, samUser, kimUser, customer, businessId, serviceId, beardId, sam, kim, ownerStaff, bookingId,
-    email, scheduler, log, clock, deps, addressOf, to, tag,
+    ownerUser,
+    samUser,
+    kimUser,
+    customer,
+    businessId,
+    serviceId,
+    beardId,
+    sam,
+    kim,
+    ownerStaff,
+    bookingId,
+    email,
+    scheduler,
+    log,
+    clock,
+    deps,
+    addressOf,
+    to,
+    tag,
   };
 }
 
@@ -74,7 +117,10 @@ export function envelope(eventType: string, data: Record<string, unknown>, corre
   };
 }
 
-export const created = (w: BookingWorld, overrides: { customerId?: string; staffId?: string; startUtc?: string; endUtc?: string } = {}) =>
+export const created = (
+  w: BookingWorld,
+  overrides: { customerId?: string; staffId?: string; startUtc?: string; endUtc?: string } = {},
+) =>
   envelope('BookingCreated', {
     bookingId: w.bookingId,
     bookingVersion: 1,
@@ -82,11 +128,19 @@ export const created = (w: BookingWorld, overrides: { customerId?: string; staff
     businessTimeZone: 'America/New_York',
     serviceId: w.serviceId,
     customerId: overrides.customerId ?? w.customer,
-    slot: { staffId: overrides.staffId ?? w.sam, startUtc: overrides.startUtc ?? SLOT_START, endUtc: overrides.endUtc ?? SLOT_END },
+    slot: {
+      staffId: overrides.staffId ?? w.sam,
+      startUtc: overrides.startUtc ?? SLOT_START,
+      endUtc: overrides.endUtc ?? SLOT_END,
+    },
     createdBy: { userId: w.customer, role: 'Customer' },
   });
 
-export const rescheduled = (w: BookingWorld, newStaffId: string, newSlot: { startUtc: string; endUtc: string } = { startUtc: NEW_START, endUtc: NEW_END }) =>
+export const rescheduled = (
+  w: BookingWorld,
+  newStaffId: string,
+  newSlot: { startUtc: string; endUtc: string } = { startUtc: NEW_START, endUtc: NEW_END },
+) =>
   envelope('BookingRescheduled', {
     bookingId: w.bookingId,
     bookingVersion: 2,

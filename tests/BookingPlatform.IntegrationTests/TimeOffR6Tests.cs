@@ -305,9 +305,19 @@ public class TimeOffR6Tests(FrozenClockApiFixture fixture) : IClassFixture<Froze
             await fixture.Sql.WaitForLockWaitAsync("staff");
             await held.ExecuteAsync(Sql.InsertBookingSql, new
             {
-                id = sneaked, staff = shop.StaffA, service = shop.ServiceId, customer = shop.CustomerId, start = On(Day, 11), end = On(Day, 12),
-                blockedStart = On(Day, 10, 45), blockedEnd = On(Day, 12, 15), status = "Confirmed", now = fixture.Now,
-                cancelledAt = (DateTime?)null, cancelledBy = (Guid?)null, reason = (string?)null,
+                id = sneaked,
+                staff = shop.StaffA,
+                service = shop.ServiceId,
+                customer = shop.CustomerId,
+                start = On(Day, 11),
+                end = On(Day, 12),
+                blockedStart = On(Day, 10, 45),
+                blockedEnd = On(Day, 12, 15),
+                status = "Confirmed",
+                now = fixture.Now,
+                cancelledAt = (DateTime?)null,
+                cancelledBy = (Guid?)null,
+                reason = (string?)null,
             });
             await held.CommitAsync();
         }

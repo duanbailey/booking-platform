@@ -24,7 +24,9 @@ export function LogoutButton() {
 
   return (
     <>
-      <button type="button" onClick={logOut} disabled={busy}>{busy ? "Logging out…" : "Log out"}</button>
+      <button type="button" onClick={logOut} disabled={busy}>
+        {busy ? "Logging out…" : "Log out"}
+      </button>
       {error !== null && <ErrorMessage error={error} />}
     </>
   );

@@ -51,12 +51,22 @@ export function ConfirmAffected(props: ConfirmAffectedProps) {
   return (
     <section className={panel.warning} aria-labelledby={introId}>
       {changed && <p>The list has changed since you last looked.</p>}
-      <p id={introId} tabIndex={-1} ref={introRef}>{intro}</p>
-      <ul>{bookings.map((b) => <li key={b.bookingId}>{describe(b)}</li>)}</ul>
+      <p id={introId} tabIndex={-1} ref={introRef}>
+        {intro}
+      </p>
+      <ul>
+        {bookings.map((b) => (
+          <li key={b.bookingId}>{describe(b)}</li>
+        ))}
+      </ul>
       {note && <p>{note}</p>}
       <div className={panel.actions}>
-        <button type="button" className={panel.primary} disabled={busy} onClick={() => onConfirm(ids)}>{confirmLabel}</button>
-        <button type="button" className={panel.secondary} onClick={onCancel}>{cancelLabel}</button>
+        <button type="button" className={panel.primary} disabled={busy} onClick={() => onConfirm(ids)}>
+          {confirmLabel}
+        </button>
+        <button type="button" className={panel.secondary} onClick={onCancel}>
+          {cancelLabel}
+        </button>
       </div>
     </section>
   );

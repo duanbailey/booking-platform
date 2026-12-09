@@ -114,7 +114,12 @@ public sealed class TimeZoneChangesController(
         await db.Businesses.Where(b => b.Id == businessId).ExecuteUpdateAsync(s => s.SetProperty(b => b.TimeZone, newZoneName), ct);
         var change = new TimeZoneChange
         {
-            Id = Guid.NewGuid(), BusinessId = businessId, OldTimeZone = business.TimeZone, NewTimeZone = newZoneName, ChangedBy = callerId, ChangedAt = now,
+            Id = Guid.NewGuid(),
+            BusinessId = businessId,
+            OldTimeZone = business.TimeZone,
+            NewTimeZone = newZoneName,
+            ChangedBy = callerId,
+            ChangedAt = now,
         };
         db.TimeZoneChanges.Add(change);
         foreach (var booking in moved)

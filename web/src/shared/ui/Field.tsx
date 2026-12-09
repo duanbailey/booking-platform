@@ -26,9 +26,21 @@ function FieldFrame({ label, error, hint, children }: FrameProps) {
   return (
     <div className={styles.field}>
       <label htmlFor={id}>{label}</label>
-      {children({ id, ...(error ? { "aria-invalid": true } : {}), ...(describedBy ? { "aria-describedby": describedBy } : {}) })}
-      {hint && <p id={hintId} className={styles.hint}>{hint}</p>}
-      {error && <p id={errorId} className={styles.error}>{error}</p>}
+      {children({
+        id,
+        ...(error ? { "aria-invalid": true } : {}),
+        ...(describedBy ? { "aria-describedby": describedBy } : {}),
+      })}
+      {hint && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} className={styles.error}>
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -49,22 +61,48 @@ interface TextFieldProps {
 }
 
 /** A text input with its label and error. Forms don't validate in the browser; the API's answer is shown (T34). */
-export function TextField(
-  { label, name, type = "text", autoComplete, error, required, defaultValue, hint, inputMode, onChange }: TextFieldProps,
-) {
+export function TextField({
+  label,
+  name,
+  type = "text",
+  autoComplete,
+  error,
+  required,
+  defaultValue,
+  hint,
+  inputMode,
+  onChange,
+}: TextFieldProps) {
   return (
     <FieldFrame label={label} error={error} hint={hint}>
       {(control) => (
-        <input {...control} name={name} type={type} autoComplete={autoComplete} required={required}
-          defaultValue={defaultValue} inputMode={inputMode ?? (type === "number" ? "numeric" : undefined)}
-          onChange={onChange && ((e) => onChange(e.target.value))} />
+        <input
+          {...control}
+          name={name}
+          type={type}
+          autoComplete={autoComplete}
+          required={required}
+          defaultValue={defaultValue}
+          inputMode={inputMode ?? (type === "number" ? "numeric" : undefined)}
+          onChange={onChange && ((e) => onChange(e.target.value))}
+        />
       )}
     </FieldFrame>
   );
 }
 
 /** A multi-line text field with its label and error (T38: service description). */
-export function TextAreaField({ label, name, error, defaultValue }: { label: string; name: string; error?: string; defaultValue?: string }) {
+export function TextAreaField({
+  label,
+  name,
+  error,
+  defaultValue,
+}: {
+  label: string;
+  name: string;
+  error?: string;
+  defaultValue?: string;
+}) {
   return (
     <FieldFrame label={label} error={error}>
       {(control) => <textarea {...control} name={name} rows={4} defaultValue={defaultValue} />}
@@ -86,7 +124,11 @@ export function SelectField({ label, name, options, defaultValue, error, require
     <FieldFrame label={label} error={error}>
       {(control) => (
         <select {...control} name={name} defaultValue={defaultValue} required={required}>
-          {options.map((option) => <option key={option} value={option}>{option}</option>)}
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
         </select>
       )}
     </FieldFrame>

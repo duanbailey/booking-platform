@@ -33,7 +33,11 @@ async function timeZoneLoader({ request }: LoaderFunctionArgs): Promise<TimeZone
   const signal = request.signal;
   const [business, staff, history] = await Promise.all([
     session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal }),
-    allPages((cursor) => session.authFetch<ListPage<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, { signal })),
+    allPages((cursor) =>
+      session.authFetch<ListPage<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, {
+        signal,
+      }),
+    ),
     session.authFetch<ListPage<TimeZoneChange>>(historyPath(id), { signal }),
   ]);
   return { business, staffNames: Object.fromEntries(staff.map((s) => [s.staffId, s.name])), history };
@@ -54,7 +58,10 @@ async function changeAction({ request }: ActionFunctionArgs): Promise<ChangeAnsw
   try {
     const changed = await session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}/time-zone-change`, {
       method: "POST",
-      body: { timeZone: sent.timeZone, ...(sent.confirm.length > 0 ? { confirm: { affectedBookingIds: sent.confirm } } : {}) },
+      body: {
+        timeZone: sent.timeZone,
+        ...(sent.confirm.length > 0 ? { confirm: { affectedBookingIds: sent.confirm } } : {}),
+      },
       signal: request.signal,
     });
     return { ...sent, changed };
@@ -104,34 +111,46 @@ function TimeZonePage() {
       {error && affected.length === 0 && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
       <div className={fieldStyles.field}>
         <label htmlFor="new-zone">New time zone</label>
-        <select id="new-zone" value={zone} onChange={(e) => setZone(e.target.value)}
+        <select
+          id="new-zone"
+          value={zone}
+          onChange={(e) => setZone(e.target.value)}
           aria-invalid={fieldErrors(error).timeZone ? true : undefined}
-          aria-describedby={fieldErrors(error).timeZone ? "new-zone-error" : undefined}>
-          {zones.map((z) => <option key={z} value={z}>{z}</option>)}
+          aria-describedby={fieldErrors(error).timeZone ? "new-zone-error" : undefined}
+        >
+          {zones.map((z) => (
+            <option key={z} value={z}>
+              {z}
+            </option>
+          ))}
         </select>
-        {fieldErrors(error).timeZone && <p id="new-zone-error" className={fieldStyles.error}>{fieldErrors(error).timeZone}</p>}
-      </div>
-      {answer && affected.length > 0
-        ? (
-          <ConfirmAffected
-            intro={`Changing the time zone to ${answer.timeZone} cancels these bookings, which would fall outside availability:`}
-            bookings={affected}
-            describe={(b) => `${formatRange(b.startUtc, b.endUtc, business.timeZone)} (${formatRange(b.startUtc, b.endUtc, answer.timeZone)}) `
-              + `with ${staffNames[b.staffId] ?? "a staff member"}`}
-            note="Their customers and staff will be told."
-            confirmLabel={`Change and cancel ${affected.length} ${affected.length === 1 ? "booking" : "bookings"}`}
-            cancelLabel="Keep the current time zone"
-            changed={listChanged(answer.confirm, affected)}
-            busy={fetcher.state !== "idle"}
-            onConfirm={(ids) => send(answer.timeZone, ids, answer.key)}
-            onCancel={() => setAttempt(null)}
-          />
-        )
-        : (
-          <button type="button" className={panel.primary} disabled={fetcher.state !== "idle"} onClick={change}>
-            {fetcher.state !== "idle" ? "Changing…" : "Change time zone"}
-          </button>
+        {fieldErrors(error).timeZone && (
+          <p id="new-zone-error" className={fieldStyles.error}>
+            {fieldErrors(error).timeZone}
+          </p>
         )}
+      </div>
+      {answer && affected.length > 0 ? (
+        <ConfirmAffected
+          intro={`Changing the time zone to ${answer.timeZone} cancels these bookings, which would fall outside availability:`}
+          bookings={affected}
+          describe={(b) =>
+            `${formatRange(b.startUtc, b.endUtc, business.timeZone)} (${formatRange(b.startUtc, b.endUtc, answer.timeZone)}) ` +
+            `with ${staffNames[b.staffId] ?? "a staff member"}`
+          }
+          note="Their customers and staff will be told."
+          confirmLabel={`Change and cancel ${affected.length} ${affected.length === 1 ? "booking" : "bookings"}`}
+          cancelLabel="Keep the current time zone"
+          changed={listChanged(answer.confirm, affected)}
+          busy={fetcher.state !== "idle"}
+          onConfirm={(ids) => send(answer.timeZone, ids, answer.key)}
+          onCancel={() => setAttempt(null)}
+        />
+      ) : (
+        <button type="button" className={panel.primary} disabled={fetcher.state !== "idle"} onClick={change}>
+          {fetcher.state !== "idle" ? "Changing…" : "Change time zone"}
+        </button>
+      )}
       <History key={history.items[0]?.id ?? "none"} business={business} first={history} />
     </Page>
   );
@@ -150,7 +169,8 @@ function History({ business, first }: { business: Business; first: ListPage<Time
     setError(null);
     try {
       const page = await session.authFetch<ListPage<TimeZoneChange>>(
-        `${historyPath(business.id)}&cursor=${encodeURIComponent(next)}` as `/v1/${string}`);
+        `${historyPath(business.id)}&cursor=${encodeURIComponent(next)}` as `/v1/${string}`,
+      );
       setMore({ items: [...(more?.items ?? []), ...page.items], nextCursor: page.nextCursor });
     } catch (e) {
       setError(e);
@@ -160,24 +180,31 @@ function History({ business, first }: { business: Business; first: ListPage<Time
   return (
     <section aria-labelledby="history-heading">
       <h2 id="history-heading">Past changes</h2>
-      {items.length === 0
-        ? <p>No changes yet.</p>
-        : (
-          <ul>
-            {items.map((c) => (
-              <li key={c.id}>
-                {formatInstant(c.changedAt, business.timeZone)}: {c.oldTimeZone} to {c.newTimeZone}
-                {c.changedBy === me && ", by you"}
-              </li>
-            ))}
-          </ul>
-        )}
+      {items.length === 0 ? (
+        <p>No changes yet.</p>
+      ) : (
+        <ul>
+          {items.map((c) => (
+            <li key={c.id}>
+              {formatInstant(c.changedAt, business.timeZone)}: {c.oldTimeZone} to {c.newTimeZone}
+              {c.changedBy === me && ", by you"}
+            </li>
+          ))}
+        </ul>
+      )}
       {error !== null && <ErrorMessage error={error} />}
-      {next !== null && <button type="button" className={panel.secondary} onClick={showMore}>Show more</button>}
+      {next !== null && (
+        <button type="button" className={panel.secondary} onClick={showMore}>
+          Show more
+        </button>
+      )}
     </section>
   );
 }
 
 export const timeZoneRoute: RouteObject = {
-  path: "/business/time-zone", loader: timeZoneLoader, action: changeAction, element: <TimeZonePage />,
+  path: "/business/time-zone",
+  loader: timeZoneLoader,
+  action: changeAction,
+  element: <TimeZonePage />,
 };

@@ -28,15 +28,19 @@ export function emptyTimes(rows: HoursRow[]): RowErrors {
   const errors: RowErrors = {};
   for (const row of rows) {
     if (!row.start || !row.end) {
-      errors[row.id] = { ...(row.start ? {} : { start: "Enter a time." }), ...(row.end ? {} : { end: "Enter a time." }) };
+      errors[row.id] = {
+        ...(row.start ? {} : { start: "Enter a time." }),
+        ...(row.end ? {} : { end: "Enter a time." }),
+      };
     }
   }
   return errors;
 }
 
 /** The note shown where hours are entered (R8, ADR 0011; specs/09-ui.md "Availability"). */
-export const TOUCHING_NOTE = "An appointment must fit inside one set of hours: 10:00-12:00 and 12:00-13:00 stay separate. "
-  + "For one continuous period, enter one set of hours.";
+export const TOUCHING_NOTE =
+  "An appointment must fit inside one set of hours: 10:00-12:00 and 12:00-13:00 stay separate. " +
+  "For one continuous period, enter one set of hours.";
 
 interface HoursEditorProps {
   rows: HoursRow[];
@@ -74,32 +78,71 @@ export function HoursEditor({ rows, onChange, rowLabel, addLabel, removeLabel, e
     add.current?.focus();
   }
 
-  const update = (id: string, change: Partial<HoursRow>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...change } : r)));
+  const update = (id: string, change: Partial<HoursRow>) =>
+    onChange(rows.map((r) => (r.id === id ? { ...r, ...change } : r)));
 
   return (
     <div ref={list}>
       {rows.length === 0 && empty && <p className={styles.none}>{empty}</p>}
       {rows.map((row, i) => (
         <div key={row.id} role="group" aria-label={rowLabel(i + 1)} data-row={row.id} className={styles.row}>
-          <TimeField label="From" value={row.start} error={errors[row.id]?.start} onChange={(start) => update(row.id, { start })} />
-          <TimeField label="To" value={row.end} error={errors[row.id]?.end} onChange={(end) => update(row.id, { end })} />
-          <button type="button" className={`${panel.secondary} ${styles.remove}`} aria-label={removeLabel(i + 1)}
-            onClick={() => removeRow(row.id)}>Remove</button>
+          <TimeField
+            label="From"
+            value={row.start}
+            error={errors[row.id]?.start}
+            onChange={(start) => update(row.id, { start })}
+          />
+          <TimeField
+            label="To"
+            value={row.end}
+            error={errors[row.id]?.end}
+            onChange={(end) => update(row.id, { end })}
+          />
+          <button
+            type="button"
+            className={`${panel.secondary} ${styles.remove}`}
+            aria-label={removeLabel(i + 1)}
+            onClick={() => removeRow(row.id)}
+          >
+            Remove
+          </button>
         </div>
       ))}
-      <button type="button" ref={add} className={panel.secondary} aria-label={addLabel} onClick={addRow}>Add hours</button>
+      <button type="button" ref={add} className={panel.secondary} aria-label={addLabel} onClick={addRow}>
+        Add hours
+      </button>
     </div>
   );
 }
 
-function TimeField({ label, value, error, onChange }: { label: string; value: string; error?: string; onChange: (value: string) => void }) {
+function TimeField({
+  label,
+  value,
+  error,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  error?: string;
+  onChange: (value: string) => void;
+}) {
   const id = useId();
   return (
     <div className={fieldStyles.field}>
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="time" value={value} onChange={(e) => onChange(e.target.value)}
-        aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} />
-      {error && <p id={`${id}-error`} className={fieldStyles.error}>{error}</p>}
+      <input
+        id={id}
+        type="time"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+      />
+      {error && (
+        <p id={`${id}-error`} className={fieldStyles.error}>
+          {error}
+        </p>
+      )}
     </div>
   );
 }

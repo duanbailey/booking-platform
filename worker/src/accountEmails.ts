@@ -33,8 +33,14 @@ export function accountHandlers(deps: AccountEmailDeps): Map<string, EventHandle
 
   /** Sends one link email unless the link could never work; the token is made inside compose (after the claim). */
   async function sendLink(
-    ctx: HandlerContext, table: LinkTable, linkId: string, recipientUserId: string, kind: NotificationKind,
-    validForMs: number, path: string, compose: (to: Contact, link: string, expires: string) => { subject: string; text: string },
+    ctx: HandlerContext,
+    table: LinkTable,
+    linkId: string,
+    recipientUserId: string,
+    kind: NotificationKind,
+    validForMs: number,
+    path: string,
+    compose: (to: Contact, link: string, expires: string) => { subject: string; text: string },
   ): Promise<void> {
     const skip = await deps.links.skipReason(table, linkId);
     if (skip) {
@@ -48,47 +54,77 @@ export function accountHandlers(deps: AccountEmailDeps): Map<string, EventHandle
   }
 
   const accessGranted: EventHandler = async (ctx) => {
-    const data = ctx.event.data as { userId: string; businessId: string; role: 'Owner' | 'Staff'; inviteId: string | null };
+    const data = ctx.event.data as {
+      userId: string;
+      businessId: string;
+      role: 'Owner' | 'Staff';
+      inviteId: string | null;
+    };
     const business = await deps.directory.business(data.businessId);
-    const granted = data.role === 'Owner'
-      ? `You are now the owner of ${business.name} on ${app.name}.`
-      : `You have been added as staff at ${business.name} on ${app.name}.`;
+    const granted =
+      data.role === 'Owner'
+        ? `You are now the owner of ${business.name} on ${app.name}.`
+        : `You have been added as staff at ${business.name} on ${app.name}.`;
 
     if (data.inviteId === null) {
       await ctx.sendEmail(data.userId, 'AccessGranted', (to) => ({
-        subject: data.role === 'Owner'
-          ? `${app.name}: you now own ${business.name}`
-          : `${app.name}: you have been added as staff at ${business.name}`,
+        subject:
+          data.role === 'Owner'
+            ? `${app.name}: you now own ${business.name}`
+            : `${app.name}: you have been added as staff at ${business.name}`,
         text: emailBody(to, `${granted} Log in with your existing account:`, [app.baseUrl]),
       }));
       return;
     }
 
     // An owner invite reads differently from a staff invite (plan/tasks.md T26 note).
-    await sendLink(ctx, 'user_invites', data.inviteId, data.userId, 'Invite', INVITE_VALID_MS, 'accept-invite', (to, link, expires) => ({
-      subject: data.role === 'Owner'
-        ? `${app.name}: set your password to manage ${business.name}`
-        : `${app.name}: set your password to join ${business.name}`,
-      text: emailBody(to, `${granted} Set your password to get started:`, [
-        link,
-        '',
-        `This link works once and expires on ${expires}.`,
-        'If it has expired, ask for a new invite.',
-      ]),
-    }));
+    await sendLink(
+      ctx,
+      'user_invites',
+      data.inviteId,
+      data.userId,
+      'Invite',
+      INVITE_VALID_MS,
+      'accept-invite',
+      (to, link, expires) => ({
+        subject:
+          data.role === 'Owner'
+            ? `${app.name}: set your password to manage ${business.name}`
+            : `${app.name}: set your password to join ${business.name}`,
+        text: emailBody(to, `${granted} Set your password to get started:`, [
+          link,
+          '',
+          `This link works once and expires on ${expires}.`,
+          'If it has expired, ask for a new invite.',
+        ]),
+      }),
+    );
   };
 
   const passwordResetRequested: EventHandler = async (ctx) => {
     const data = ctx.event.data as { userId: string; passwordResetId: string };
-    await sendLink(ctx, 'password_resets', data.passwordResetId, data.userId, 'PasswordReset', RESET_VALID_MS, 'reset-password', (to, link, expires) => ({
-      subject: `${app.name}: reset your password`,
-      text: emailBody(to, `Someone asked to reset the password for your ${app.name} account. To choose a new password, follow this link:`, [
-        link,
-        '',
-        `This link works once and expires on ${expires}.`,
-        'If you did not ask for this, ignore this email; your password stays the same.',
-      ]),
-    }));
+    await sendLink(
+      ctx,
+      'password_resets',
+      data.passwordResetId,
+      data.userId,
+      'PasswordReset',
+      RESET_VALID_MS,
+      'reset-password',
+      (to, link, expires) => ({
+        subject: `${app.name}: reset your password`,
+        text: emailBody(
+          to,
+          `Someone asked to reset the password for your ${app.name} account. To choose a new password, follow this link:`,
+          [
+            link,
+            '',
+            `This link works once and expires on ${expires}.`,
+            'If you did not ask for this, ignore this email; your password stays the same.',
+          ],
+        ),
+      }),
+    );
   };
 
   const passwordChanged: EventHandler = async ({ event, sendEmail }) => {
@@ -96,9 +132,11 @@ export function accountHandlers(deps: AccountEmailDeps): Map<string, EventHandle
     const how = data.method === 'Changed' ? 'while you were logged in.' : 'through a password recovery link.';
     await sendEmail(data.userId, 'PasswordChanged', (to) => ({
       subject: `${app.name}: your password was changed`,
-      text: emailBody(to, `Your ${app.name} password was changed on ${formatInstant(event.occurredAt, to.timeZone)}, ${how}`, [
-        `If this was not you, reset your password at ${app.baseUrl}/forgot-password`,
-      ]),
+      text: emailBody(
+        to,
+        `Your ${app.name} password was changed on ${formatInstant(event.occurredAt, to.timeZone)}, ${how}`,
+        [`If this was not you, reset your password at ${app.baseUrl}/forgot-password`],
+      ),
     }));
   };
 

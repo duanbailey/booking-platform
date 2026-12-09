@@ -22,22 +22,27 @@ export interface SesClientLike {
 
 /** SES (API v2) SendEmail with a simple message: UTF-8 subject, text body and optional HTML body. */
 export class SesEmailSender implements EmailSender {
-  constructor(private readonly client: SesClientLike, private readonly from: string) {}
+  constructor(
+    private readonly client: SesClientLike,
+    private readonly from: string,
+  ) {}
 
   async send(email: OutgoingEmail): Promise<string> {
-    const output = await this.client.send(new SendEmailCommand({
-      FromEmailAddress: this.from,
-      Destination: { ToAddresses: [email.to] },
-      Content: {
-        Simple: {
-          Subject: { Data: email.subject, Charset: 'UTF-8' },
-          Body: {
-            Text: { Data: email.text, Charset: 'UTF-8' },
-            ...(email.html === undefined ? {} : { Html: { Data: email.html, Charset: 'UTF-8' } }),
+    const output = await this.client.send(
+      new SendEmailCommand({
+        FromEmailAddress: this.from,
+        Destination: { ToAddresses: [email.to] },
+        Content: {
+          Simple: {
+            Subject: { Data: email.subject, Charset: 'UTF-8' },
+            Body: {
+              Text: { Data: email.text, Charset: 'UTF-8' },
+              ...(email.html === undefined ? {} : { Html: { Data: email.html, Charset: 'UTF-8' } }),
+            },
           },
         },
-      },
-    }));
+      }),
+    );
     if (!output.MessageId) throw new Error('SES returned no MessageId.');
     return output.MessageId;
   }

@@ -56,7 +56,8 @@ export function createEventParser(schemaDir: string = defaultSchemaDir()): (body
   const events = new Map<string, ValidateFunction>();
   for (const file of files) {
     const match = /^([A-Za-z]+)\.v(\d+)\.schema\.json$/.exec(file);
-    if (match && file !== ENVELOPE && !file.startsWith('common.')) events.set(`${match[1]}.v${match[2]}`, ajv.getSchema(base + file)!);
+    if (match && file !== ENVELOPE && !file.startsWith('common.'))
+      events.set(`${match[1]}.v${match[2]}`, ajv.getSchema(base + file)!);
   }
 
   return (body: string) => {
@@ -70,7 +71,8 @@ export function createEventParser(schemaDir: string = defaultSchemaDir()): (body
     const event = value as Envelope;
     const validate = events.get(`${event.eventType}.v${event.schemaVersion}`);
     if (!validate) throw new UnknownEventError(`No schema for ${event.eventType} v${event.schemaVersion}.`);
-    if (!validate(value)) throw new InvalidEventError(`Invalid ${event.eventType} v${event.schemaVersion}: ${describe(validate)}.`);
+    if (!validate(value))
+      throw new InvalidEventError(`Invalid ${event.eventType} v${event.schemaVersion}: ${describe(validate)}.`);
     return event;
   };
 }

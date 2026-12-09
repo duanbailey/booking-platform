@@ -18,7 +18,9 @@ async function businessLoader({ params, request }: LoaderFunctionArgs): Promise<
   const signal = request.signal;
   const [business, services] = await Promise.all([
     session.authFetch<Business>(`/v1/businesses/${id}`, { signal }),
-    allPages((cursor) => session.authFetch<ListPage<Service>>(`/v1/businesses/${id}/services${pageQuery(cursor)}`, { signal })),
+    allPages((cursor) =>
+      session.authFetch<ListPage<Service>>(`/v1/businesses/${id}/services${pageQuery(cursor)}`, { signal }),
+    ),
   ]);
   return { business, services };
 }
@@ -27,20 +29,22 @@ function BusinessPage() {
   const { business, services } = useLoaderData<BusinessData>();
   return (
     <Page title={business.name}>
-      {services.length === 0
-        ? <p>{business.name} has no services to book yet.</p>
-        : (
-          <ul className={styles.services}>
-            {services.map((service) => (
-              <li key={service.id}>
-                <h2><Link to={`/b/${business.id}/services/${service.id}`}>{service.name}</Link></h2>
-                {service.description && <p>{service.description}</p>}
-                <p>Duration: {formatMinutes(service.durationMinutes)}</p>
-                <p>Price: {service.price}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+      {services.length === 0 ? (
+        <p>{business.name} has no services to book yet.</p>
+      ) : (
+        <ul className={styles.services}>
+          {services.map((service) => (
+            <li key={service.id}>
+              <h2>
+                <Link to={`/b/${business.id}/services/${service.id}`}>{service.name}</Link>
+              </h2>
+              {service.description && <p>{service.description}</p>}
+              <p>Duration: {formatMinutes(service.durationMinutes)}</p>
+              <p>Price: {service.price}</p>
+            </li>
+          ))}
+        </ul>
+      )}
     </Page>
   );
 }

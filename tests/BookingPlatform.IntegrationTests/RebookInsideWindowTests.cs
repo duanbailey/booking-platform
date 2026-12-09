@@ -376,9 +376,19 @@ public class RebookInsideWindowTests(FrozenClockApiFixture fixture) : IClassFixt
             var start = fixture.Now.AddHours(4);
             await held.ExecuteAsync(Sql.InsertBookingSql, new
             {
-                id = sneaked, staff = shop.StaffB, service = shop.ServiceId, customer = shop.CustomerId, start, end = start.AddHours(1),
-                blockedStart = start.AddMinutes(-15), blockedEnd = start.AddMinutes(75), status = "Confirmed", now = fixture.Now,
-                cancelledAt = (DateTime?)null, cancelledBy = (Guid?)null, reason = (string?)null,
+                id = sneaked,
+                staff = shop.StaffB,
+                service = shop.ServiceId,
+                customer = shop.CustomerId,
+                start,
+                end = start.AddHours(1),
+                blockedStart = start.AddMinutes(-15),
+                blockedEnd = start.AddMinutes(75),
+                status = "Confirmed",
+                now = fixture.Now,
+                cancelledAt = (DateTime?)null,
+                cancelledBy = (Guid?)null,
+                reason = (string?)null,
             });
             await held.CommitAsync();
         }

@@ -26,8 +26,11 @@ interface SlotRangeProps {
 export function SlotRange({ business, range, children, fields: extra, query = {} }: SlotRangeProps) {
   const { from, to, rangeError } = range;
   const length = Math.max(rangeDays(from, to), 1);
-  const fields = rangeError?.code === "RangeTooLong" ? { to: "The maximum range is 30 days." } : fieldErrors(rangeError);
-  const kept = Object.entries(query).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}&`).join("");
+  const fields =
+    rangeError?.code === "RangeTooLong" ? { to: "The maximum range is 30 days." } : fieldErrors(rangeError);
+  const kept = Object.entries(query)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}&`)
+    .join("");
   const shift = (days: number) => `?${kept}from=${addDays(from, days)}&to=${addDays(to, days)}`;
   return (
     <>
@@ -62,7 +65,8 @@ interface SlotListProps {
 export function SlotList({ slots, business, myZone, staffNames, onPick, staffFilter = true }: SlotListProps) {
   const [chosenStaff, setChosenStaff] = useState("");
   const staffName = (id: string) => staffNames[id] ?? "a staff member";
-  const yourTime = (slot: Slot) => (myZone === business.timeZone ? null : formatRange(slot.startUtc, slot.endUtc, myZone));
+  const yourTime = (slot: Slot) =>
+    myZone === business.timeZone ? null : formatRange(slot.startUtc, slot.endUtc, myZone);
 
   // Staff who have slots in the range, in listStaff's order (decided 2026-11-27).
   const withSlots = new Set((slots ?? []).map((s) => s.staffId));
@@ -83,7 +87,11 @@ export function SlotList({ slots, business, myZone, staffNames, onPick, staffFil
           <label htmlFor="staff-filter">Staff</label>
           <select id="staff-filter" value={shownStaff} onChange={(e) => setChosenStaff(e.target.value)}>
             <option value="">Anyone</option>
-            {staffOptions.map((id) => <option key={id} value={id}>{staffNames[id]}</option>)}
+            {staffOptions.map((id) => (
+              <option key={id} value={id}>
+                {staffNames[id]}
+              </option>
+            ))}
           </select>
         </div>
       )}
@@ -94,7 +102,9 @@ export function SlotList({ slots, business, myZone, staffNames, onPick, staffFil
             {daySlots.map((slot) => (
               <li key={`${slot.staffId}-${slot.startUtc}`}>
                 <button type="button" className={styles.slot} onClick={() => onPick(slot)}>
-                  <span>{formatTimes(slot.startUtc, slot.endUtc, business.timeZone)} with {staffName(slot.staffId)}</span>
+                  <span>
+                    {formatTimes(slot.startUtc, slot.endUtc, business.timeZone)} with {staffName(slot.staffId)}
+                  </span>
                   {yourTime(slot) && <span className={styles.yourTime}>Your time: {yourTime(slot)}</span>}
                 </button>
               </li>

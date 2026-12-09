@@ -14,7 +14,7 @@ interface Screen {
 }
 
 const screens: Record<string, Screen> = {
-  "login": { role: null, path: () => "/" },
+  login: { role: null, path: () => "/" },
   "sign up": { role: null, path: () => "/sign-up" },
   "forgot password": { role: null, path: () => "/forgot-password" },
   "reset password, no token": { role: null, path: () => "/reset-password" },
@@ -22,19 +22,19 @@ const screens: Record<string, Screen> = {
   "not found": { role: null, path: () => "/no-such-page" },
 
   "customer home": { role: "customer", path: () => "/home" },
-  "profile": { role: "customer", path: () => "/profile" },
+  profile: { role: "customer", path: () => "/profile" },
   "change password": { role: "customer", path: () => "/change-password" },
   "business page": { role: "customer", path: (s) => `/b/${s.businessId}` },
-  "slots": { role: "customer", path: (s) => `/b/${s.businessId}/services/${s.serviceId}` },
+  slots: { role: "customer", path: (s) => `/b/${s.businessId}/services/${s.serviceId}` },
   "my bookings": { role: "customer", path: () => "/bookings" },
   "my past bookings": { role: "customer", path: () => "/bookings?view=past" },
   "booking detail": { role: "customer", path: (s) => `/bookings/${s.bookingId}` },
-  "reschedule": { role: "customer", path: (s) => `/bookings/${s.bookingId}/reschedule` },
+  reschedule: { role: "customer", path: (s) => `/bookings/${s.bookingId}/reschedule` },
 
   "owner home": { role: "owner", path: () => "/home" },
   "business settings": { role: "owner", path: () => "/business" },
   "time zone": { role: "owner", path: () => "/business/time-zone" },
-  "services": { role: "owner", path: () => "/business/services" },
+  services: { role: "owner", path: () => "/business/services" },
   "add a service": { role: "owner", path: () => "/business/services/new" },
   "edit a service": { role: "owner", path: (s) => `/business/services/${s.serviceId}` },
   "staff list": { role: "owner", path: () => "/business/staff" },
@@ -52,7 +52,7 @@ const screens: Record<string, Screen> = {
   "your time off": { role: "staff", path: (s) => `/staff/${s.samStaffId}/time-off` },
 
   "admin home": { role: "admin", path: () => "/home" },
-  "owners": { role: "admin", path: () => "/admin/owners" },
+  owners: { role: "admin", path: () => "/admin/owners" },
   "add an owner": { role: "admin", path: () => "/admin/owners/new" },
 };
 
@@ -73,10 +73,17 @@ for (const [name, screen] of Object.entries(screens)) {
 test("no horizontal scrolling at a phone's width", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await logIn(page, "owner");
-  for (const path of ["/home", "/business", `/staff/${seed().samStaffId}/availability`, `/manage/${seed().businessId}/bookings`]) {
+  for (const path of [
+    "/home",
+    "/business",
+    `/staff/${seed().samStaffId}/availability`,
+    `/manage/${seed().businessId}/bookings`,
+  ]) {
     await page.goto(path);
     await loaded(page);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(overflow, `${path} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(0);
   }
 });

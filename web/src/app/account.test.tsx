@@ -43,13 +43,23 @@ async function setPassword(password = "new password 1", confirm = password) {
 
 describe.each([
   {
-    screen: "accept invite", path: "/accept-invite", call: ACCEPT, heading: "Set your password", invalid: "InviteInvalid",
-    message: "This invite link is no longer valid. Ask whoever invited you to send a new one, or set your password with a recovery link.",
+    screen: "accept invite",
+    path: "/accept-invite",
+    call: ACCEPT,
+    heading: "Set your password",
+    invalid: "InviteInvalid",
+    message:
+      "This invite link is no longer valid. Ask whoever invited you to send a new one, or set your password with a recovery link.",
     link: "set your password with a recovery link",
   },
   {
-    screen: "reset password", path: "/reset-password", call: RESET, heading: "Set a new password", invalid: "ResetLinkInvalid",
-    message: "This link is no longer valid. Request a new one.", link: "Request a new one",
+    screen: "reset password",
+    path: "/reset-password",
+    call: RESET,
+    heading: "Set a new password",
+    invalid: "ResetLinkInvalid",
+    message: "This link is no longer valid. Request a new one.",
+    link: "Request a new one",
   },
 ])("$screen", ({ path, call, heading, invalid, message, link }) => {
   it("sets the password from the link's token and logs the user in", async () => {
@@ -103,7 +113,9 @@ describe.each([
 
     await setPassword("short");
 
-    await waitFor(() => expect(screen.getByLabelText("Password")).toHaveAccessibleDescription("Must be 8-128 characters."));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Password")).toHaveAccessibleDescription("Must be 8-128 characters."),
+    );
   });
 
   it("works for someone already logged in, logging in as the link's account", async () => {
@@ -130,7 +142,10 @@ describe.each([
 
 describe("forgot password", () => {
   it("is reached from login, and says the same whether or not the account exists", async () => {
-    const api = mockApi({ [REFRESH]: [apiError(401, "InvalidRefreshToken")], [FORGOT]: [new Response(null, { status: 202 })] });
+    const api = mockApi({
+      [REFRESH]: [apiError(401, "InvalidRefreshToken")],
+      [FORGOT]: [new Response(null, { status: 202 })],
+    });
     const { url } = renderApp("/");
     const user = userEvent.setup();
 
@@ -181,7 +196,8 @@ describe("forgot password", () => {
 describe("profile", () => {
   it("is reached from the header, shows the email and saves name and time zone", async () => {
     const api = mockApi({
-      [REFRESH]: [token("a1")], [ME]: [me()],
+      [REFRESH]: [token("a1")],
+      [ME]: [me()],
       [PATCH_ME]: [json(200, { ...(await me().json()), name: "Olive Oyl", timeZone: "Europe/London" })],
     });
     const { url } = renderApp("/home");
@@ -216,7 +232,8 @@ describe("profile", () => {
 
   it("shows the API's field errors", async () => {
     mockApi({
-      [REFRESH]: [token("a1")], [ME]: [me()],
+      [REFRESH]: [token("a1")],
+      [ME]: [me()],
       [PATCH_ME]: [apiError(400, "ValidationFailed", { fields: { name: "Is required." } })],
     });
     renderApp("/profile");
@@ -251,7 +268,9 @@ describe("change password", () => {
 
   it("is reached from the profile, keeps the user logged in with the new tokens, and says so", async () => {
     const api = mockApi({
-      [REFRESH]: [token("a1")], [ME]: [me()], [CHANGE]: [token("a2")],
+      [REFRESH]: [token("a1")],
+      [ME]: [me()],
+      [CHANGE]: [token("a2")],
       [PATCH_ME]: [json(200, await me().json())],
     });
     const { url } = renderApp("/profile");
@@ -297,7 +316,8 @@ describe("change password", () => {
 
   it("shows the API's field errors", async () => {
     mockApi({
-      [REFRESH]: [token("a1")], [ME]: [me()],
+      [REFRESH]: [token("a1")],
+      [ME]: [me()],
       [CHANGE]: [apiError(400, "ValidationFailed", { fields: { newPassword: "Must be 8-128 characters." } })],
     });
     renderApp("/change-password");
@@ -305,7 +325,8 @@ describe("change password", () => {
     await change("old password 1", "short");
 
     await waitFor(() =>
-      expect(screen.getByLabelText("New password")).toHaveAccessibleDescription("Must be 8-128 characters."));
+      expect(screen.getByLabelText("New password")).toHaveAccessibleDescription("Must be 8-128 characters."),
+    );
   });
 
   it("needs login", async () => {

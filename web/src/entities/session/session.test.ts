@@ -77,8 +77,18 @@ describe("session.start", () => {
       },
     });
     mockApi({
-      [REFRESH]: [() => { order.push("refresh"); return token("a1"); }],
-      [ME]: [() => { order.push("me"); return me(); }],
+      [REFRESH]: [
+        () => {
+          order.push("refresh");
+          return token("a1");
+        },
+      ],
+      [ME]: [
+        () => {
+          order.push("me");
+          return me();
+        },
+      ],
     });
 
     await session.start();
@@ -146,7 +156,13 @@ describe("session.authFetch", () => {
     let answerB!: (response: Response) => void;
     const api = await loggedIn({
       "GET /v1/a": [apiError(401, "Unauthenticated"), new Response("1", { status: 200 })],
-      "GET /v1/b": [() => new Promise<Response>((resolve) => { answerB = resolve; }), new Response("2", { status: 200 })],
+      "GET /v1/b": [
+        () =>
+          new Promise<Response>((resolve) => {
+            answerB = resolve;
+          }),
+        new Response("2", { status: 200 }),
+      ],
     });
     api.answer(REFRESH, token("a2"));
     const b = session.authFetch("/v1/b"); // sent with a1; its 401 arrives only after a's refresh is done
@@ -201,7 +217,9 @@ describe("session.logOut", () => {
   it("logs out, forgets the token and tells the app's other tabs", async () => {
     const api = await loggedIn({ [LOGOUT]: [new Response(null, { status: 204 })] });
     const otherTab = new BroadcastChannel("booking-platform-session");
-    const heard = new Promise((resolve) => { otherTab.onmessage = (e) => resolve(e.data); });
+    const heard = new Promise((resolve) => {
+      otherTab.onmessage = (e) => resolve(e.data);
+    });
 
     await session.logOut();
 
@@ -232,17 +250,29 @@ describe("session.logOut", () => {
 
 describe("rolesOf", () => {
   const user = (over: Partial<Me>): Me => ({
-    id: "u1", email: "e@example.test", name: "N", timeZone: "Etc/UTC", isAdmin: false, ownedBusinessId: null,
-    staff: [], ...over,
+    id: "u1",
+    email: "e@example.test",
+    name: "N",
+    timeZone: "Etc/UTC",
+    isAdmin: false,
+    ownedBusinessId: null,
+    staff: [],
+    ...over,
   });
 
   it.each<[string, Partial<Me>, ReturnType<typeof rolesOf>]>([
     ["a user with no other role is a customer", {}, { admin: false, owner: false, staff: false, customer: true }],
-    ["an owner who is also staff is a customer too", { ownedBusinessId: "b1", staff: [{ staffId: "s1", businessId: "b1" }] },
-      { admin: false, owner: true, staff: true, customer: true }],
+    [
+      "an owner who is also staff is a customer too",
+      { ownedBusinessId: "b1", staff: [{ staffId: "s1", businessId: "b1" }] },
+      { admin: false, owner: true, staff: true, customer: true },
+    ],
     ["an admin is not a customer", { isAdmin: true }, { admin: true, owner: false, staff: false, customer: false }],
-    ["an admin who owns a business is an owner, not a customer", { isAdmin: true, ownedBusinessId: "b1" },
-      { admin: true, owner: true, staff: false, customer: false }],
+    [
+      "an admin who owns a business is an owner, not a customer",
+      { isAdmin: true, ownedBusinessId: "b1" },
+      { admin: true, owner: true, staff: false, customer: false },
+    ],
   ])("%s", (_name, over, roles) => {
     expect(rolesOf(user(over))).toEqual(roles);
   });

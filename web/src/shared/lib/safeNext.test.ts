@@ -9,7 +9,8 @@ describe("safeNext", () => {
   });
 
   it.each([null, "", "home", "//evil.example", "/\\evil.example", "https://evil.example/home", "javascript:alert(1)"])(
-    "refuses %s", (next) => {
+    "refuses %s",
+    (next) => {
       expect(safeNext(next)).toBeNull();
     },
   );

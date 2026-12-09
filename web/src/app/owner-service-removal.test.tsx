@@ -14,7 +14,12 @@ import { findStatus } from "../test/status";
 const REMOVE = "POST /v1/services/svc1/remove";
 const SERVICES = "GET /v1/businesses/b1/services?limit=200";
 const detail = { ...haircut, staff: [], removedAt: null };
-const affected = (id: string, startUtc: string, endUtc: string, staffId = "s2") => ({ bookingId: id, staffId, startUtc, endUtc });
+const affected = (id: string, startUtc: string, endUtc: string, staffId = "s2") => ({
+  bookingId: id,
+  staffId,
+  startUtc,
+  endUtc,
+});
 
 function renderApp(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -60,7 +65,9 @@ describe("removing a service", () => {
     const user = await askToRemove();
 
     const ask = screen.getByRole("region", { name: /^Remove Haircut\?/ });
-    expect(ask).toHaveTextContent("Remove Haircut? Customers can no longer book it, and it can't be brought back. Past bookings keep it.");
+    expect(ask).toHaveTextContent(
+      "Remove Haircut? Customers can no longer book it, and it can't be brought back. Past bookings keep it.",
+    );
     await vi.waitFor(() => expect(within(ask).getByText(/^Remove Haircut\?/)).toHaveFocus());
     await user.click(within(ask).getByRole("button", { name: "Keep Haircut" }));
 
@@ -82,14 +89,20 @@ describe("removing a service", () => {
   it("R6: lists the bookings removal would cancel, with their staff, and removes on confirmation", async () => {
     const one = affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z");
     const api = serviceApi({
-      [REMOVE]: [apiError(409, "ConfirmationRequired", { affectedBookings: [one] }), json(200, { ...detail, removedAt: NOW })],
+      [REMOVE]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [one] }),
+        json(200, { ...detail, removedAt: NOW }),
+      ],
     });
     const { url } = renderApp("/business/services/svc1");
     const user = await removeFromPanel();
 
-    const confirm = await screen.findByRole("region", { name: "Removing Haircut cancels these bookings, which have not started:" });
+    const confirm = await screen.findByRole("region", {
+      name: "Removing Haircut cancels these bookings, which have not started:",
+    });
     expect(within(confirm).getByRole("listitem")).toHaveTextContent(
-      "Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00) with Sam Staff");
+      "Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00) with Sam Staff",
+    );
     expect(confirm).toHaveTextContent("Their customers and staff will be told.");
     await user.click(within(confirm).getByRole("button", { name: "Remove and cancel 1 booking" }));
 
@@ -100,7 +113,11 @@ describe("removing a service", () => {
 
   it("R6: names a removed staff member as a staff member", async () => {
     serviceApi({
-      [REMOVE]: [apiError(409, "ConfirmationRequired", { affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z", "gone")] })],
+      [REMOVE]: [
+        apiError(409, "ConfirmationRequired", {
+          affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z", "gone")],
+        }),
+      ],
     });
     renderApp("/business/services/svc1");
     await removeFromPanel();
@@ -110,7 +127,11 @@ describe("removing a service", () => {
 
   it("R6: changes nothing when the owner keeps it at the confirmation", async () => {
     const api = serviceApi({
-      [REMOVE]: [apiError(409, "ConfirmationRequired", { affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")] })],
+      [REMOVE]: [
+        apiError(409, "ConfirmationRequired", {
+          affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")],
+        }),
+      ],
     });
     renderApp("/business/services/svc1");
     const user = await removeFromPanel();
@@ -125,8 +146,10 @@ describe("removing a service", () => {
     const a = affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z");
     const b = affected("bk2", "2026-12-02T14:00:00Z", "2026-12-02T15:00:00Z", "s1");
     serviceApi({
-      [REMOVE]: [apiError(409, "ConfirmationRequired", { affectedBookings: [a] }),
-        apiError(409, "ConfirmationRequired", { affectedBookings: [a, b] })],
+      [REMOVE]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [a] }),
+        apiError(409, "ConfirmationRequired", { affectedBookings: [a, b] }),
+      ],
     });
     renderApp("/business/services/svc1");
     const user = await removeFromPanel();
@@ -165,7 +188,11 @@ describe("removing a service", () => {
 
   it("has no accessibility violations, with each panel open", async () => {
     serviceApi({
-      [REMOVE]: [apiError(409, "ConfirmationRequired", { affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")] })],
+      [REMOVE]: [
+        apiError(409, "ConfirmationRequired", {
+          affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")],
+        }),
+      ],
     });
     const { container } = renderApp("/business/services/svc1");
     const user = await askToRemove();

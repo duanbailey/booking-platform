@@ -54,7 +54,10 @@ export class BookingDirectory {
     const row = await this.one(
       `SELECT b.staff_id, b.service_id, b.customer_id, b.start_utc, b.end_utc, b.status, s.business_id, biz.time_zone
        FROM bookings b JOIN services s ON s.id = b.service_id JOIN businesses biz ON biz.id = s.business_id
-       WHERE b.id = ?`, bookingId, 'Booking');
+       WHERE b.id = ?`,
+      bookingId,
+      'Booking',
+    );
     return {
       staffId: row.staff_id,
       serviceId: row.service_id,

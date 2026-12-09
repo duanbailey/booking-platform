@@ -48,7 +48,9 @@ public class RealAwsSqsTests
         {
             var response = await sqs.ReceiveMessageAsync(new ReceiveMessageRequest
             {
-                QueueUrl = queueUrl, MaxNumberOfMessages = 10, WaitTimeSeconds = 5,
+                QueueUrl = queueUrl,
+                MaxNumberOfMessages = 10,
+                WaitTimeSeconds = 5,
                 MessageSystemAttributeNames = ["MessageGroupId", "MessageDeduplicationId"],
             });
             var mine = 0;

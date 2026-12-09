@@ -22,7 +22,10 @@ export function setPasswordAction(path: ApiPath) {
     try {
       const tokens = await apiFetch<AuthToken>(path, {
         method: "POST",
-        body: { token: new URL(request.url).searchParams.get("token") ?? "", password: String(form.get("password") ?? "") },
+        body: {
+          token: new URL(request.url).searchParams.get("token") ?? "",
+          password: String(form.get("password") ?? ""),
+        },
         signal: request.signal,
       });
       await session.logIn(tokens);
@@ -53,18 +56,42 @@ export function SetPasswordPage({ title, invalidCode, invalidMessage }: SetPassw
   const fields = answer && "fields" in answer ? answer.fields : fieldErrors(error);
 
   if (!hasToken || error?.code === invalidCode) {
-    return <Page title={title}><Alert><p>{invalidMessage}</p></Alert></Page>;
+    return (
+      <Page title={title}>
+        <Alert>
+          <p>{invalidMessage}</p>
+        </Alert>
+      </Page>
+    );
   }
   return (
     <Page title={title}>
       {error && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
-      {fields.body && <Alert><p>{fields.body}</p></Alert>}
+      {fields.body && (
+        <Alert>
+          <p>{fields.body}</p>
+        </Alert>
+      )}
       <Form method="post" noValidate ref={form} className={styles.form}>
-        <TextField label="Password" name="password" type="password" autoComplete="new-password" required
-          error={fields.password} />
-        <TextField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password"
-          required error={fields.confirmPassword} />
-        <button type="submit" disabled={submitting}>{submitting ? "Setting password…" : "Set password"}</button>
+        <TextField
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          required
+          error={fields.password}
+        />
+        <TextField
+          label="Confirm password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          required
+          error={fields.confirmPassword}
+        />
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Setting password…" : "Set password"}
+        </button>
       </Form>
     </Page>
   );

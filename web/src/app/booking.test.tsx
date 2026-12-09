@@ -23,12 +23,23 @@ const DEFAULT_SLOTS = slotsKey("2026-11-30", "2026-12-06");
 const BOOK = "POST /v1/bookings";
 
 const business = {
-  id: "b1", name: "Cut & Dry", timeZone: "America/New_York", minNoticeMinutes: 120, cancellationWindowHours: 24,
-  maxAdvanceDays: 21, slotStepMinutes: 30,
+  id: "b1",
+  name: "Cut & Dry",
+  timeZone: "America/New_York",
+  minNoticeMinutes: 120,
+  cancellationWindowHours: 24,
+  maxAdvanceDays: 21,
+  slotStepMinutes: 30,
 };
 const haircut = {
-  id: "svc1", businessId: "b1", name: "Haircut", description: "Wash, cut and dry.", durationMinutes: 60,
-  bufferBeforeMinutes: 10, bufferAfterMinutes: 5, price: "45.00",
+  id: "svc1",
+  businessId: "b1",
+  name: "Haircut",
+  description: "Wash, cut and dry.",
+  durationMinutes: 60,
+  bufferBeforeMinutes: 10,
+  bufferAfterMinutes: 5,
+  price: "45.00",
 };
 const staff = {
   items: [
@@ -42,13 +53,23 @@ const oliveSlot = { staffId: "s1", startUtc: "2026-11-30T19:00:00Z", endUtc: "20
 const samSlot = { staffId: "s2", startUtc: "2026-12-01T15:00:00Z", endUtc: "2026-12-01T16:00:00Z" };
 const slots = (...list: object[]) => json(200, { businessTimeZone: "America/New_York", slots: list });
 const booking = {
-  id: "bk1", businessId: "b1", businessTimeZone: "America/New_York", serviceId: "svc1",
-  customer: { userId: "u1", name: "Olive Owner", email: "olive@example.test" }, ...oliveSlot, status: "Confirmed",
-  cancelledAt: null, cancellationReason: null,
+  id: "bk1",
+  businessId: "b1",
+  businessTimeZone: "America/New_York",
+  serviceId: "svc1",
+  customer: { userId: "u1", name: "Olive Owner", email: "olive@example.test" },
+  ...oliveSlot,
+  status: "Confirmed",
+  cancelledAt: null,
+  cancellationReason: null,
 };
 
 /** A logged-in customer (zone `zone`) and the business's data; slot answers per range key. */
-function api(slotAnswers: Record<string, Answer[]> = {}, zone = "America/New_York", extra: Record<string, Answer[]> = {}) {
+function api(
+  slotAnswers: Record<string, Answer[]> = {},
+  zone = "America/New_York",
+  extra: Record<string, Answer[]> = {},
+) {
   return mockApi({
     [REFRESH]: [token("a1")],
     [ME]: [me({}, "Cara Customer", zone)],
@@ -116,8 +137,12 @@ describe("business page", () => {
   });
 
   it("shows the shared message for an unknown business", async () => {
-    mockApi({ [REFRESH]: [token("a1")], [ME]: [me()], [BUSINESS]: [apiError(404, "NotFound")],
-      [SERVICES]: [apiError(404, "NotFound")] });
+    mockApi({
+      [REFRESH]: [token("a1")],
+      [ME]: [me()],
+      [BUSINESS]: [apiError(404, "NotFound")],
+      [SERVICES]: [apiError(404, "NotFound")],
+    });
     renderApp("/b/b1");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't find what you were looking for.");
@@ -134,7 +159,9 @@ describe("business page", () => {
 
 describe("slots page", () => {
   it("says a removed service is no longer offered, without dates or slots (T39a)", async () => {
-    const calls = api({}, "America/New_York", { [SERVICE]: [always(() => json(200, { ...haircut, staff: [], removedAt: "2026-11-29T15:00:00Z" }))] });
+    const calls = api({}, "America/New_York", {
+      [SERVICE]: [always(() => json(200, { ...haircut, staff: [], removedAt: "2026-11-29T15:00:00Z" }))],
+    });
     renderApp(SLOTS_PAGE);
 
     expect(await screen.findByText("Cut & Dry no longer offers Haircut.")).toBeInTheDocument();
@@ -204,15 +231,24 @@ describe("slots page", () => {
     await user.click(await screen.findByRole("link", { name: "Later" }));
     await screen.findByText("No open times in these dates. Try later dates.");
     expect(url()).toBe(`${SLOTS_PAGE}?from=2026-12-07&to=2026-12-13`);
-    expect(screen.getByRole("link", { name: "Earlier" })).toHaveAttribute("href", `${SLOTS_PAGE}?from=2026-11-30&to=2026-12-06`);
+    expect(screen.getByRole("link", { name: "Earlier" })).toHaveAttribute(
+      "href",
+      `${SLOTS_PAGE}?from=2026-11-30&to=2026-12-06`,
+    );
   });
 
   it("shifts a shorter range by its own length", async () => {
     api({ [slotsKey("2026-12-01", "2026-12-03")]: [always(() => slots())] });
     renderApp(`${SLOTS_PAGE}?from=2026-12-01&to=2026-12-03`);
 
-    expect(await screen.findByRole("link", { name: "Later" })).toHaveAttribute("href", `${SLOTS_PAGE}?from=2026-12-04&to=2026-12-06`);
-    expect(screen.getByRole("link", { name: "Earlier" })).toHaveAttribute("href", `${SLOTS_PAGE}?from=2026-11-28&to=2026-11-30`);
+    expect(await screen.findByRole("link", { name: "Later" })).toHaveAttribute(
+      "href",
+      `${SLOTS_PAGE}?from=2026-12-04&to=2026-12-06`,
+    );
+    expect(screen.getByRole("link", { name: "Earlier" })).toHaveAttribute(
+      "href",
+      `${SLOTS_PAGE}?from=2026-11-28&to=2026-11-30`,
+    );
   });
 
   it("ADR 0005: says the maximum range is 30 days when a longer range is asked for", async () => {
@@ -225,8 +261,11 @@ describe("slots page", () => {
   });
 
   it("shows the API's field problems with the dates", async () => {
-    api({ [slotsKey("2026-12-06", "2026-11-30")]: [always(() =>
-      apiError(400, "ValidationFailed", { fields: { to: "Must not be before from." } }))] });
+    api({
+      [slotsKey("2026-12-06", "2026-11-30")]: [
+        always(() => apiError(400, "ValidationFailed", { fields: { to: "Must not be before from." } })),
+      ],
+    });
     renderApp(`${SLOTS_PAGE}?from=2026-12-06&to=2026-11-30`);
 
     await waitFor(() => expect(screen.getByLabelText("To")).toHaveAccessibleDescription("Must not be before from."));
@@ -238,7 +277,11 @@ describe("slots page", () => {
     const user = userEvent.setup();
     const filter = await screen.findByLabelText("Staff");
 
-    expect(within(filter).getAllByRole("option").map((o) => o.textContent)).toEqual(["Anyone", "Olive Owner", "Sam Staff"]);
+    expect(
+      within(filter)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Anyone", "Olive Owner", "Sam Staff"]);
     await user.selectOptions(filter, "Sam Staff");
 
     expect(screen.getByRole("button", { name: /with Sam Staff/ })).toBeInTheDocument();
@@ -288,7 +331,9 @@ describe("booking", () => {
     await pick(/01:00 \(UTC-05:00\) - 04:00 \(UTC-04:00\)/);
 
     const review = await screen.findByRole("region", { name: "Review your booking" });
-    expect(review).toHaveTextContent("When: Sunday 8 March 2026, 01:00 (UTC-05:00) - 04:00 (UTC-04:00) America/New_York");
+    expect(review).toHaveTextContent(
+      "When: Sunday 8 March 2026, 01:00 (UTC-05:00) - 04:00 (UTC-04:00) America/New_York",
+    );
     expect(review).toHaveTextContent("Duration: 2 hours");
   });
 
@@ -304,13 +349,26 @@ describe("booking", () => {
   });
 
   it.each([
-    ["R7: SlotConflict", apiError(409, "SlotConflict", oliveSlot),
-      "Sorry, that time was just taken: 14:00-15:00 with Olive Owner on Monday 30 November 2026. Please choose another time."],
-    ["R3: MinimumNotice", apiError(422, "MinimumNotice", { minNoticeMinutes: 120 }),
-      "That time is too soon to book. Cut & Dry needs at least 2 hours' notice."],
-    ["R3: MinimumNotice, singular", apiError(422, "MinimumNotice", { minNoticeMinutes: 60 }),
-      "That time is too soon to book. Cut & Dry needs at least 1 hour's notice."],
-    ["R8: SlotUnavailable", apiError(422, "SlotUnavailable"), "That time is no longer available. Please choose another time."],
+    [
+      "R7: SlotConflict",
+      apiError(409, "SlotConflict", oliveSlot),
+      "Sorry, that time was just taken: 14:00-15:00 with Olive Owner on Monday 30 November 2026. Please choose another time.",
+    ],
+    [
+      "R3: MinimumNotice",
+      apiError(422, "MinimumNotice", { minNoticeMinutes: 120 }),
+      "That time is too soon to book. Cut & Dry needs at least 2 hours' notice.",
+    ],
+    [
+      "R3: MinimumNotice, singular",
+      apiError(422, "MinimumNotice", { minNoticeMinutes: 60 }),
+      "That time is too soon to book. Cut & Dry needs at least 1 hour's notice.",
+    ],
+    [
+      "R8: SlotUnavailable",
+      apiError(422, "SlotUnavailable"),
+      "That time is no longer available. Please choose another time.",
+    ],
   ])("%s: says why and goes back to the reloaded slots", async (_name, refusal, message) => {
     const calls = api({}, "America/New_York", { [BOOK]: [refusal] });
     renderApp(SLOTS_PAGE);
@@ -324,7 +382,12 @@ describe("booking", () => {
   });
 
   it("R4: warns that the original booking still stands, and books on Book anyway with the same key", async () => {
-    const original = { bookingId: "old1", staffId: "s2", startUtc: "2026-11-30T21:00:00Z", endUtc: "2026-11-30T22:00:00Z" };
+    const original = {
+      bookingId: "old1",
+      staffId: "s2",
+      startUtc: "2026-11-30T21:00:00Z",
+      endUtc: "2026-11-30T22:00:00Z",
+    };
     const calls = api({}, "America/New_York", {
       [BOOK]: [apiError(409, "ConfirmationRequired", { affectedBookings: [original] }), json(201, booking)],
     });
@@ -334,37 +397,50 @@ describe("booking", () => {
 
     const review = screen.getByRole("region", { name: "Review your booking" });
     await within(review).findByText(
-      "You already have a booking with Cut & Dry that is too close to cancel online. It still stands if you book this one:");
+      "You already have a booking with Cut & Dry that is too close to cancel online. It still stands if you book this one:",
+    );
     expect(within(review).getByRole("listitem")).toHaveTextContent(
-      "Monday 30 November 2026, 16:00-17:00 America/New_York (UTC-05:00) with Sam Staff");
+      "Monday 30 November 2026, 16:00-17:00 America/New_York (UTC-05:00) with Sam Staff",
+    );
     expect(review).toHaveTextContent("To cancel it, contact Cut & Dry.");
     await user.click(within(review).getByRole("button", { name: "Book anyway" }));
 
     expect(await findStatus()).toHaveTextContent("Your booking is confirmed.");
     const [first, second] = calls.calls(BOOK);
     expect(second!.body).toEqual({
-      serviceId: "svc1", staffId: "s1", startUtc: "2026-11-30T19:00:00Z", confirm: { affectedBookingIds: ["old1"] },
+      serviceId: "svc1",
+      staffId: "s1",
+      startUtc: "2026-11-30T19:00:00Z",
+      confirm: { affectedBookingIds: ["old1"] },
     });
     expect(second!.headers.get("Idempotency-Key")).toBe(first!.headers.get("Idempotency-Key"));
   });
 
   it("R4: shows the customer's own time for each original booking when their zone differs", async () => {
-    const original = { bookingId: "old1", staffId: "s2", startUtc: "2026-11-30T21:00:00Z", endUtc: "2026-11-30T22:00:00Z" };
+    const original = {
+      bookingId: "old1",
+      staffId: "s2",
+      startUtc: "2026-11-30T21:00:00Z",
+      endUtc: "2026-11-30T22:00:00Z",
+    };
     api({}, "Europe/London", { [BOOK]: [apiError(409, "ConfirmationRequired", { affectedBookings: [original] })] });
     renderApp(SLOTS_PAGE);
     const user = await pick();
     await user.click(await screen.findByRole("button", { name: "Book" }));
 
     expect(await screen.findByRole("listitem")).toHaveTextContent(
-      "with Sam Staff. Your time: Monday 30 November 2026, 21:00-22:00 Europe/London (UTC+00:00)");
+      "with Sam Staff. Your time: Monday 30 November 2026, 21:00-22:00 Europe/London (UTC+00:00)",
+    );
   });
 
   it("R4: words several bookings in the plural, and shows a changed list again", async () => {
     const a = { bookingId: "old1", staffId: "s2", startUtc: "2026-11-30T21:00:00Z", endUtc: "2026-11-30T22:00:00Z" };
     const b = { bookingId: "old2", staffId: "s1", startUtc: "2026-12-01T14:00:00Z", endUtc: "2026-12-01T15:00:00Z" };
     const calls = api({}, "America/New_York", {
-      [BOOK]: [apiError(409, "ConfirmationRequired", { affectedBookings: [a] }),
-        apiError(409, "ConfirmationRequired", { affectedBookings: [a, b] })],
+      [BOOK]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [a] }),
+        apiError(409, "ConfirmationRequired", { affectedBookings: [a, b] }),
+      ],
     });
     renderApp(SLOTS_PAGE);
     const user = await pick();
@@ -372,7 +448,8 @@ describe("booking", () => {
     await user.click(await screen.findByRole("button", { name: "Book anyway" }));
 
     await screen.findByText(
-      "You already have bookings with Cut & Dry that are too close to cancel online. They still stand if you book this one:");
+      "You already have bookings with Cut & Dry that are too close to cancel online. They still stand if you book this one:",
+    );
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("To cancel them, contact Cut & Dry.")).toBeInTheDocument();
     expect(calls.calls(BOOK)[1]!.body).toMatchObject({ confirm: { affectedBookingIds: ["old1"] } });
@@ -428,7 +505,12 @@ describe("booking", () => {
   });
 
   it("has no accessibility violations in the review and the R4 warning", async () => {
-    const original = { bookingId: "old1", staffId: "s2", startUtc: "2026-11-30T21:00:00Z", endUtc: "2026-11-30T22:00:00Z" };
+    const original = {
+      bookingId: "old1",
+      staffId: "s2",
+      startUtc: "2026-11-30T21:00:00Z",
+      endUtc: "2026-11-30T22:00:00Z",
+    };
     api({}, "Europe/London", { [BOOK]: [apiError(409, "ConfirmationRequired", { affectedBookings: [original] })] });
     const { container } = renderApp(SLOTS_PAGE);
     const user = await pick();

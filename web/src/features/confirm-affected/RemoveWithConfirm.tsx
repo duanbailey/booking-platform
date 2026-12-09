@@ -88,7 +88,9 @@ export function RemoveWithConfirm({ name, question, intro, describe, note, done 
   if (!asking) {
     return (
       <p className={styles.remove}>
-        <button type="button" className={panel.secondary} onClick={() => setAsking(true)}>Remove {name}</button>
+        <button type="button" className={panel.secondary} onClick={() => setAsking(true)}>
+          Remove {name}
+        </button>
       </p>
     );
   }
@@ -96,12 +98,16 @@ export function RemoveWithConfirm({ name, question, intro, describe, note, done 
   return (
     <section className={panel.warning} aria-labelledby={askId}>
       {error && <ErrorMessage error={error} />}
-      <p id={askId} tabIndex={-1} ref={askRef}>{question}</p>
+      <p id={askId} tabIndex={-1} ref={askRef}>
+        {question}
+      </p>
       <div className={panel.actions}>
         <button type="button" className={panel.primary} disabled={busy} onClick={() => send([], crypto.randomUUID())}>
           {busy ? "Removing…" : `Remove ${name}`}
         </button>
-        <button type="button" className={panel.secondary} onClick={keep}>{keepLabel}</button>
+        <button type="button" className={panel.secondary} onClick={keep}>
+          {keepLabel}
+        </button>
       </div>
     </section>
   );

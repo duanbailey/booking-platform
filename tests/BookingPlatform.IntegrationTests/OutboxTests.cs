@@ -24,7 +24,10 @@ public class OutboxTests(ApiFixture fixture) : IClassFixture<ApiFixture>
 
     private static User NewUser(string email) => new()
     {
-        Id = Guid.NewGuid(), Email = email, Name = "Ann Example", TimeZone = "Europe/London",
+        Id = Guid.NewGuid(),
+        Email = email,
+        Name = "Ann Example",
+        TimeZone = "Europe/London",
         CreatedAt = DateTime.UtcNow,
     };
 

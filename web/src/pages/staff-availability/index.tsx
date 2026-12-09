@@ -22,5 +22,8 @@ function AvailabilityPage() {
 }
 
 export const staffAvailabilityRoute: RouteObject = {
-  path: "/staff/:staffId/availability", loader: availabilityLoader, action: availabilityAction, element: <AvailabilityPage />,
+  path: "/staff/:staffId/availability",
+  loader: availabilityLoader,
+  action: availabilityAction,
+  element: <AvailabilityPage />,
 };

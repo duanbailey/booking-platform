@@ -37,7 +37,9 @@ describe("ErrorMessage", () => {
   });
 
   it("shows the API's own message for a code the screen didn't handle", () => {
-    render(<ErrorMessage error={error(422, "MinimumNotice", "The booking starts within the minimum notice period.")} />);
+    render(
+      <ErrorMessage error={error(422, "MinimumNotice", "The booking starts within the minimum notice period.")} />,
+    );
 
     expect(screen.getByRole("alert")).toHaveTextContent("The booking starts within the minimum notice period.");
   });

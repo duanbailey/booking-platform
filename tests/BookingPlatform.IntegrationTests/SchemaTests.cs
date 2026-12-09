@@ -413,23 +413,33 @@ public class SchemaTests(TestDatabase database) : IClassFixture<TestDatabase>
             "@start, @end, @prevStaff, @prevStart, @prevEnd, 0)";
         var created = new Dictionary<string, object?>
         {
-            ["id"] = Guid.NewGuid(), ["booking"] = booking["id"], ["type"] = "Created",
-            ["actor"] = fixture.CustomerId, ["now"] = Sql.Now, ["staff"] = fixture.StaffId,
-            ["start"] = booking["start"], ["end"] = booking["end"],
-            ["prevStaff"] = null, ["prevStart"] = null, ["prevEnd"] = null,
+            ["id"] = Guid.NewGuid(),
+            ["booking"] = booking["id"],
+            ["type"] = "Created",
+            ["actor"] = fixture.CustomerId,
+            ["now"] = Sql.Now,
+            ["staff"] = fixture.StaffId,
+            ["start"] = booking["start"],
+            ["end"] = booking["end"],
+            ["prevStaff"] = null,
+            ["prevStart"] = null,
+            ["prevEnd"] = null,
         };
         await _sql.ExecuteAsync(insert, created);
 
         var rescheduledWithoutPrevious = new Dictionary<string, object?>(created)
         {
-            ["id"] = Guid.NewGuid(), ["type"] = "Rescheduled",
+            ["id"] = Guid.NewGuid(),
+            ["type"] = "Rescheduled",
         };
         Assert.Equal(ExpectedError.CheckViolation, await _sql.FailsWithAsync(insert, rescheduledWithoutPrevious));
 
         var createdWithPrevious = new Dictionary<string, object?>(created)
         {
-            ["id"] = Guid.NewGuid(), ["prevStaff"] = fixture.StaffId,
-            ["prevStart"] = booking["start"], ["prevEnd"] = booking["end"],
+            ["id"] = Guid.NewGuid(),
+            ["prevStaff"] = fixture.StaffId,
+            ["prevStart"] = booking["start"],
+            ["prevEnd"] = booking["end"],
         };
         Assert.Equal(ExpectedError.CheckViolation, await _sql.FailsWithAsync(insert, createdWithPrevious));
     }

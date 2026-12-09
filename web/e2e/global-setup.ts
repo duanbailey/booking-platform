@@ -11,7 +11,13 @@ import { API_URL, CONNECTION_STRING, PASSWORD, USERS, type SeedState } from "./e
 const here = fileURLToPath(new URL(".", import.meta.url));
 const bin = path.resolve(here, "../../src/BookingPlatform.Api/bin/Debug/net10.0");
 
-async function call<T>(method: string, url: string, token: string | null, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+async function call<T>(
+  method: string,
+  url: string,
+  token: string | null,
+  body?: unknown,
+  headers: Record<string, string> = {},
+): Promise<T> {
   const response = await fetch(`${API_URL}${url}`, {
     method,
     headers: {
@@ -29,13 +35,17 @@ async function call<T>(method: string, url: string, token: string | null, body?:
 /** Signs up (every seeded account gets a password this way) and returns the access token. */
 async function register(user: { name: string; email: string }): Promise<string> {
   const body = await call<{ accessToken: string }>("POST", "/v1/auth/register", null, {
-    name: user.name, email: user.email, password: PASSWORD, timeZone: "America/New_York",
+    name: user.name,
+    email: user.email,
+    password: PASSWORD,
+    timeZone: "America/New_York",
   });
   return body.accessToken;
 }
 
 async function login(email: string): Promise<string> {
-  return (await call<{ accessToken: string }>("POST", "/v1/auth/login", null, { email, password: PASSWORD })).accessToken;
+  return (await call<{ accessToken: string }>("POST", "/v1/auth/login", null, { email, password: PASSWORD }))
+    .accessToken;
 }
 
 /** The business's local date, `days` from today, as YYYY-MM-DD. */
@@ -48,7 +58,8 @@ export default async function globalSetup() {
   const adminToken = await register(USERS.admin);
   // The first admin can only come from the operator script (bootstrap, T6).
   execFileSync("dotnet", ["BookingPlatform.Api.dll", "admin", "grant", USERS.admin.email], {
-    cwd: bin, stdio: "inherit",
+    cwd: bin,
+    stdio: "inherit",
     env: { ...process.env, ASPNETCORE_ENVIRONMENT: "Development", ConnectionStrings__BookingDb: CONNECTION_STRING },
   });
 
@@ -57,22 +68,36 @@ export default async function globalSetup() {
   const customerToken = await register(USERS.customer);
 
   const business = await call<{ id: string }>("POST", "/v1/admin/owners", adminToken, {
-    ownerName: USERS.owner.name, ownerEmail: USERS.owner.email, businessName: "Cut & Dry", businessTimeZone: "America/New_York",
+    ownerName: USERS.owner.name,
+    ownerEmail: USERS.owner.email,
+    businessName: "Cut & Dry",
+    businessTimeZone: "America/New_York",
   });
   // An owner who hasn't set a password yet, so the admin's list offers Resend invite.
   await call("POST", "/v1/admin/owners", adminToken, {
-    ownerName: "Pat Pending", ownerEmail: "pat@e2e.test", businessName: "Pat's Pets", businessTimeZone: "Europe/London",
+    ownerName: "Pat Pending",
+    ownerEmail: "pat@e2e.test",
+    businessName: "Pat's Pets",
+    businessTimeZone: "Europe/London",
   });
 
   const ownerToken = await login(USERS.owner.email);
   const service = await call<{ id: string }>("POST", `/v1/businesses/${business.id}/services`, ownerToken, {
-    name: "Haircut", description: "A wash, cut and style.", durationMinutes: 60, bufferBeforeMinutes: 10, bufferAfterMinutes: 5,
+    name: "Haircut",
+    description: "A wash, cut and style.",
+    durationMinutes: 60,
+    bufferBeforeMinutes: 10,
+    bufferAfterMinutes: 5,
     price: "45.00",
   });
-  const ownerStaff = await call<{ staffId: string }>("POST", `/v1/businesses/${business.id}/staff`, ownerToken,
-    { name: USERS.owner.name, email: USERS.owner.email });
-  const sam = await call<{ staffId: string }>("POST", `/v1/businesses/${business.id}/staff`, ownerToken,
-    { name: USERS.staff.name, email: USERS.staff.email });
+  const ownerStaff = await call<{ staffId: string }>("POST", `/v1/businesses/${business.id}/staff`, ownerToken, {
+    name: USERS.owner.name,
+    email: USERS.owner.email,
+  });
+  const sam = await call<{ staffId: string }>("POST", `/v1/businesses/${business.id}/staff`, ownerToken, {
+    name: USERS.staff.name,
+    email: USERS.staff.email,
+  });
 
   // Every day 09:00-17:00 for both, so slots exist whatever day the suite runs.
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -84,15 +109,27 @@ export default async function globalSetup() {
 
   // Cara books Sam's first slot two days ahead: outside the 24-hour cancellation window (R4), so her booking offers
   // Cancel and Reschedule.
-  const { slots } = await call<{ slots: { staffId: string; startUtc: string }[] }>("GET",
-    `/v1/services/${service.id}/slots?from=${localDate(2)}&to=${localDate(8)}&staffId=${sam.staffId}`, customerToken);
+  const { slots } = await call<{ slots: { staffId: string; startUtc: string }[] }>(
+    "GET",
+    `/v1/services/${service.id}/slots?from=${localDate(2)}&to=${localDate(8)}&staffId=${sam.staffId}`,
+    customerToken,
+  );
   const slot = slots[0];
   if (!slot) throw new Error("No slot to book in the seed data.");
-  const booking = await call<{ id: string }>("POST", "/v1/bookings", customerToken,
-    { serviceId: service.id, staffId: sam.staffId, startUtc: slot.startUtc }, { "Idempotency-Key": randomUUID() });
+  const booking = await call<{ id: string }>(
+    "POST",
+    "/v1/bookings",
+    customerToken,
+    { serviceId: service.id, staffId: sam.staffId, startUtc: slot.startUtc },
+    { "Idempotency-Key": randomUUID() },
+  );
 
   const state: SeedState = {
-    businessId: business.id, serviceId: service.id, ownerStaffId: ownerStaff.staffId, samStaffId: sam.staffId, bookingId: booking.id,
+    businessId: business.id,
+    serviceId: service.id,
+    ownerStaffId: ownerStaff.staffId,
+    samStaffId: sam.staffId,
+    bookingId: booking.id,
   };
   writeFileSync(path.join(here, ".state.json"), JSON.stringify(state, null, 2));
 }

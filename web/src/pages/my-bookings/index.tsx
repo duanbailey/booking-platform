@@ -37,9 +37,11 @@ function MyBookingsPage() {
   return (
     <Page title="My bookings">
       <p>
-        {data.view === "past"
-          ? <Link to="/bookings">Upcoming bookings</Link>
-          : <Link to="/bookings?view=past">Past bookings</Link>}
+        {data.view === "past" ? (
+          <Link to="/bookings">Upcoming bookings</Link>
+        ) : (
+          <Link to="/bookings?view=past">Past bookings</Link>
+        )}
       </p>
       <BookingList key={`${data.view}-${data.query}`} data={data} />
     </Page>
@@ -49,7 +51,9 @@ function MyBookingsPage() {
 /** The list, with "Show more" reading the next page (kept per view). */
 function BookingList({ data }: { data: MyBookingsData }) {
   const myZone = useSession().user?.timeZone ?? "Etc/UTC";
-  const [more, setMore] = useState<{ bookings: Booking[]; nextCursor: string | null; names: BookingNames } | null>(null);
+  const [more, setMore] = useState<{ bookings: Booking[]; nextCursor: string | null; names: BookingNames } | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const bookings = [...data.bookings, ...(more?.bookings ?? [])];
@@ -62,7 +66,8 @@ function BookingList({ data }: { data: MyBookingsData }) {
     setError(null);
     try {
       const next = await session.authFetch<ListPage<Booking>>(
-        `${data.query}&cursor=${encodeURIComponent(nextCursor)}` as `/v1/${string}`);
+        `${data.query}&cursor=${encodeURIComponent(nextCursor)}` as `/v1/${string}`,
+      );
       const merged = await loadBookingNames(next.items, undefined, names);
       setMore({ bookings: [...(more?.bookings ?? []), ...next.items], nextCursor: next.nextCursor, names: merged });
     } catch (e) {
@@ -81,8 +86,10 @@ function BookingList({ data }: { data: MyBookingsData }) {
         {bookings.map((booking) => (
           <li key={booking.id}>
             <BookingSummary booking={booking} names={names} myZone={myZone} />
-            <Link to={`/bookings/${booking.id}`}
-              aria-label={`View ${serviceName(booking, names)}, ${formatDate(localDateOf(booking.startUtc, booking.businessTimeZone))}`}>
+            <Link
+              to={`/bookings/${booking.id}`}
+              aria-label={`View ${serviceName(booking, names)}, ${formatDate(localDateOf(booking.startUtc, booking.businessTimeZone))}`}
+            >
               View
             </Link>
           </li>
@@ -98,4 +105,8 @@ function BookingList({ data }: { data: MyBookingsData }) {
   );
 }
 
-export const myBookingsRoute: RouteObject = { path: "/bookings", loader: myBookingsLoader, element: <MyBookingsPage /> };
+export const myBookingsRoute: RouteObject = {
+  path: "/bookings",
+  loader: myBookingsLoader,
+  element: <MyBookingsPage />,
+};

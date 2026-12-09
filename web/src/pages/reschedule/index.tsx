@@ -9,10 +9,21 @@ import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
 import {
-  BookingSummary, insideCancellationWindow, loadBookingWithNames, serviceName, WindowClosedMessage,
+  BookingSummary,
+  insideCancellationWindow,
+  loadBookingWithNames,
+  serviceName,
+  WindowClosedMessage,
   type BookingWithNames,
 } from "@/widgets/booking-summary";
-import { loadSlotRange, refusalMessage, refusals, SlotList, SlotRange, type SlotRangeData } from "@/widgets/slot-picker";
+import {
+  loadSlotRange,
+  refusalMessage,
+  refusals,
+  SlotList,
+  SlotRange,
+  type SlotRangeData,
+} from "@/widgets/slot-picker";
 
 // T37: reschedule (rescheduleBooking) to a slot of the same staff member, after asking. A failed move keeps the
 // original slot (R5); inside the cancellation window it isn't offered (R4). Wording in specs/09-ui.md.
@@ -39,7 +50,9 @@ async function moveAction({ params, request }: ActionFunctionArgs): Promise<Move
   const key = String(form.get("key") ?? "");
   try {
     await session.authFetch(`/v1/bookings/${encodeURIComponent(params.bookingId ?? "")}/reschedule`, {
-      method: "POST", body: { startUtc: String(form.get("startUtc") ?? "") }, signal: request.signal,
+      method: "POST",
+      body: { startUtc: String(form.get("startUtc") ?? "") },
+      signal: request.signal,
     });
     return { key, moved: true };
   } catch (error) {
@@ -71,7 +84,8 @@ function ReschedulePage() {
     if (moved) void navigate(`/bookings/${booking.id}`, { state: { moved: true } });
   }, [moved, navigate, booking.id]);
   const error = answer && "error" in answer ? answer.error : null;
-  const closing = error && [...refusals, "CancellationWindowPassed", "BookingCancelled"].includes(error.code) ? error : null;
+  const closing =
+    error && [...refusals, "CancellationWindowPassed", "BookingCancelled"].includes(error.code) ? error : null;
   const zone = business.timeZone;
   const staffNames = Object.fromEntries(Object.entries(names.staff).filter(([id]) => id === booking.staffId));
   const oldWhen = formatRange(booking.startUtc, booking.endUtc, zone);
@@ -79,42 +93,74 @@ function ReschedulePage() {
   return (
     <Page title={`Reschedule ${serviceName(booking, names)}`}>
       <BookingSummary booking={booking} names={names} myZone={myZone} />
-      <p><Link to={`/bookings/${booking.id}`}>Back to the booking</Link></p>
-      {closing?.code === "CancellationWindowPassed" && <Alert><WindowClosedMessage booking={booking} business={business} /></Alert>}
-      {closing?.code === "BookingCancelled" && <Alert><p>This booking has already been cancelled.</p></Alert>}
+      <p>
+        <Link to={`/bookings/${booking.id}`}>Back to the booking</Link>
+      </p>
+      {closing?.code === "CancellationWindowPassed" && (
+        <Alert>
+          <WindowClosedMessage booking={booking} business={business} />
+        </Alert>
+      )}
+      {closing?.code === "BookingCancelled" && (
+        <Alert>
+          <p>This booking has already been cancelled.</p>
+        </Alert>
+      )}
       {closing && review && refusals.includes(closing.code) && (
         <Alert>
           <p>{refusalMessage(closing, review.slot, business, names.staff[review.slot.staffId] ?? "a staff member")}</p>
           <p>Your booking is still at {oldWhen}.</p>
         </Alert>
       )}
-      {range === null
-        ? booking.status === "Confirmed" && <WindowClosedMessage booking={booking} business={business} />
-        : review && !closing
-          ? (
-            <section className={panel.panel} aria-labelledby="move-heading">
-              <h2 id="move-heading" tabIndex={-1} ref={reviewHeading}>Move your booking?</h2>
-              <p>Move your booking from {oldWhen} to {formatRange(review.slot.startUtc, review.slot.endUtc, zone)}?</p>
-              {error && <ErrorMessage error={error} />}
-              <div className={panel.actions}>
-                <button type="button" className={panel.primary} disabled={fetcher.state !== "idle"}
-                  onClick={() => void fetcher.submit({ startUtc: review.slot.startUtc, key: review.key }, { method: "post" })}>
-                  {fetcher.state !== "idle" ? "Moving…" : "Move booking"}
-                </button>
-                <button type="button" className={panel.secondary} onClick={() => setReview(null)}>Choose another time</button>
-              </div>
-            </section>
-          )
-          : closing?.code !== "CancellationWindowPassed" && closing?.code !== "BookingCancelled" && (
-            <SlotRange business={business} range={range}>
-              <SlotList slots={range.slots} business={business} myZone={myZone} staffNames={staffNames}
-                staffFilter={false} onPick={(slot) => setReview({ slot, key: crypto.randomUUID() })} />
-            </SlotRange>
-          )}
+      {range === null ? (
+        booking.status === "Confirmed" && <WindowClosedMessage booking={booking} business={business} />
+      ) : review && !closing ? (
+        <section className={panel.panel} aria-labelledby="move-heading">
+          <h2 id="move-heading" tabIndex={-1} ref={reviewHeading}>
+            Move your booking?
+          </h2>
+          <p>
+            Move your booking from {oldWhen} to {formatRange(review.slot.startUtc, review.slot.endUtc, zone)}?
+          </p>
+          {error && <ErrorMessage error={error} />}
+          <div className={panel.actions}>
+            <button
+              type="button"
+              className={panel.primary}
+              disabled={fetcher.state !== "idle"}
+              onClick={() =>
+                void fetcher.submit({ startUtc: review.slot.startUtc, key: review.key }, { method: "post" })
+              }
+            >
+              {fetcher.state !== "idle" ? "Moving…" : "Move booking"}
+            </button>
+            <button type="button" className={panel.secondary} onClick={() => setReview(null)}>
+              Choose another time
+            </button>
+          </div>
+        </section>
+      ) : (
+        closing?.code !== "CancellationWindowPassed" &&
+        closing?.code !== "BookingCancelled" && (
+          <SlotRange business={business} range={range}>
+            <SlotList
+              slots={range.slots}
+              business={business}
+              myZone={myZone}
+              staffNames={staffNames}
+              staffFilter={false}
+              onPick={(slot) => setReview({ slot, key: crypto.randomUUID() })}
+            />
+          </SlotRange>
+        )
+      )}
     </Page>
   );
 }
 
 export const rescheduleRoute: RouteObject = {
-  path: "/bookings/:bookingId/reschedule", loader: rescheduleLoader, action: moveAction, element: <ReschedulePage />,
+  path: "/bookings/:bookingId/reschedule",
+  loader: rescheduleLoader,
+  action: moveAction,
+  element: <ReschedulePage />,
 };

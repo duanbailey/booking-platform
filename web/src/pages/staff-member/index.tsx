@@ -4,7 +4,14 @@ import { Link, useFetcher, useLoaderData, useLocation } from "react-router";
 import { ownedBusinessId, session } from "@/entities/session";
 import { RemoveWithConfirm, type RemoveRequest } from "@/features/confirm-affected";
 import { ApiError } from "@/shared/api/client";
-import { allPages, pageQuery, type Business, type Page as ListPage, type Service, type StaffDetails } from "@/shared/api/pages";
+import {
+  allPages,
+  pageQuery,
+  type Business,
+  type Page as ListPage,
+  type Service,
+  type StaffDetails,
+} from "@/shared/api/pages";
 import { formatRange } from "@/shared/lib/time";
 import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors } from "@/shared/ui/Field";
@@ -30,7 +37,11 @@ async function memberLoader({ params, request }: LoaderFunctionArgs): Promise<Me
   const [member, business, services] = await Promise.all([
     session.authFetch<StaffDetails>(`/v1/staff/${encodeURIComponent(params.staffId!)}`, { signal }),
     session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal }),
-    allPages((cursor) => session.authFetch<ListPage<Service>>(`/v1/businesses/${encodeURIComponent(id)}/services${pageQuery(cursor)}`, { signal })),
+    allPages((cursor) =>
+      session.authFetch<ListPage<Service>>(`/v1/businesses/${encodeURIComponent(id)}/services${pageQuery(cursor)}`, {
+        signal,
+      }),
+    ),
   ]);
   return { member, business, services };
 }
@@ -51,10 +62,16 @@ async function memberAction({ params, request }: ActionFunctionArgs): Promise<Me
     if (sent.intent === "resend") {
       await session.authFetch(`/v1/users/${encodeURIComponent(sent.userId)}/resend-invite`, { method: "POST", signal });
     } else if (sent.intent === "services") {
-      await session.authFetch(`${staffPath}/services`, { method: "PUT", body: { serviceIds: sent.serviceIds }, signal });
+      await session.authFetch(`${staffPath}/services`, {
+        method: "PUT",
+        body: { serviceIds: sent.serviceIds },
+        signal,
+      });
     } else {
       await session.authFetch(`${staffPath}/remove`, {
-        method: "POST", body: sent.confirm.length > 0 ? { confirm: { affectedBookingIds: sent.confirm } } : undefined, signal,
+        method: "POST",
+        body: sent.confirm.length > 0 ? { confirm: { affectedBookingIds: sent.confirm } } : undefined,
+        signal,
       });
     }
     return { ...sent, done: true };
@@ -75,16 +92,28 @@ function MemberPage() {
   const removed = member.removedAt !== null;
   return (
     <Page title={member.name}>
-      <p><Link to="/business/staff">All staff</Link></p>
+      <p>
+        <Link to="/business/staff">All staff</Link>
+      </p>
       {message && <Status>{message}</Status>}
       <p>Email: {member.email}</p>
-      {removed && <p>{member.name} was removed from {business.name}. To bring them back, add them again with their email.</p>}
+      {removed && (
+        <p>
+          {member.name} was removed from {business.name}. To bring them back, add them again with their email.
+        </p>
+      )}
       {!removed && (
         // T40, T41: the member's hours, time off and bookings, on the pages staff use for their own.
         <ul aria-label={`${member.name}'s hours`}>
-          <li><Link to={`/staff/${member.staffId}/availability`}>Availability</Link></li>
-          <li><Link to={`/staff/${member.staffId}/time-off`}>Time off</Link></li>
-          <li><Link to={`/manage/${member.businessId}/bookings?staff=${member.staffId}`}>Bookings</Link></li>
+          <li>
+            <Link to={`/staff/${member.staffId}/availability`}>Availability</Link>
+          </li>
+          <li>
+            <Link to={`/staff/${member.staffId}/time-off`}>Time off</Link>
+          </li>
+          <li>
+            <Link to={`/manage/${member.businessId}/bookings?staff=${member.staffId}`}>Bookings</Link>
+          </li>
         </ul>
       )}
       <Sections key={member.staffId} member={member} business={business} services={services} />
@@ -105,8 +134,10 @@ function Sections({ member, business, services }: MemberData) {
       {!removed && (
         <RemoveWithConfirm
           name={member.name}
-          question={`Remove ${member.name} from ${business.name}? They will no longer be offered for bookings. `
-            + "You can add them again later with the same email."}
+          question={
+            `Remove ${member.name} from ${business.name}? They will no longer be offered for bookings. ` +
+            "You can add them again later with the same email."
+          }
           intro={`Removing ${member.name} cancels these bookings, which have not started:`}
           describe={(b) => formatRange(b.startUtc, b.endUtc, business.timeZone)}
           note="Their customers will be told."
@@ -129,7 +160,10 @@ function Invite({ member }: { member: StaffDetails }) {
   function resend() {
     const key = crypto.randomUUID();
     setAttempt(key);
-    void fetcher.submit({ intent: "resend", key, userId: member.userId }, { method: "post", encType: "application/json" });
+    void fetcher.submit(
+      { intent: "resend", key, userId: member.userId },
+      { method: "post", encType: "application/json" },
+    );
   }
 
   const busy = fetcher.state !== "idle";
@@ -159,7 +193,9 @@ function Services({ member, services }: { member: StaffDetails; services: Servic
     return (
       <section aria-labelledby="services-heading">
         <h2 id="services-heading">Services</h2>
-        <p>Add a service first. <Link to="/business/services/new">Add a service</Link></p>
+        <p>
+          Add a service first. <Link to="/business/services/new">Add a service</Link>
+        </p>
       </section>
     );
   }
@@ -183,7 +219,9 @@ function Services({ member, services }: { member: StaffDetails; services: Servic
   return (
     <form method="post" noValidate onSubmit={save} className={styles.services}>
       <fieldset>
-        <legend><h2>Services</h2></legend>
+        <legend>
+          <h2>Services</h2>
+        </legend>
         {services.map((s) => (
           <label key={s.id} className={styles.check}>
             <input type="checkbox" name="serviceId" value={s.id} defaultChecked={member.serviceIds.includes(s.id)} />
@@ -193,13 +231,22 @@ function Services({ member, services }: { member: StaffDetails; services: Servic
       </fieldset>
       {nothingToSave && <Status>There are no changes to save.</Status>}
       {answer && "done" in answer && <Status>{member.name}'s services have been saved.</Status>}
-      {fieldError && <Alert><p>{fieldError}</p></Alert>}
+      {fieldError && (
+        <Alert>
+          <p>{fieldError}</p>
+        </Alert>
+      )}
       {error && !fieldError && <ErrorMessage error={error} />}
-      <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save services"}</button>
+      <button type="submit" disabled={busy}>
+        {busy ? "Saving…" : "Save services"}
+      </button>
     </form>
   );
 }
 
 export const staffMemberRoute: RouteObject = {
-  path: "/business/staff/:staffId", loader: memberLoader, action: memberAction, element: <MemberPage />,
+  path: "/business/staff/:staffId",
+  loader: memberLoader,
+  action: memberAction,
+  element: <MemberPage />,
 };

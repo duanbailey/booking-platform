@@ -5,7 +5,14 @@ import { ownedBusinessId, session } from "@/entities/session";
 import { RemoveWithConfirm, type RemoveAnswer, type RemoveRequest } from "@/features/confirm-affected";
 import { ApiError } from "@/shared/api/client";
 import type { components } from "@/shared/api/schema";
-import { allPages, pageQuery, type Business, type Page as ListPage, type Service, type Staff } from "@/shared/api/pages";
+import {
+  allPages,
+  pageQuery,
+  type Business,
+  type Page as ListPage,
+  type Service,
+  type Staff,
+} from "@/shared/api/pages";
 import { formatRange } from "@/shared/lib/time";
 import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
 import { fieldErrors, TextAreaField, TextField, useFocusFirstInvalid, wholeNumberOrText } from "@/shared/ui/Field";
@@ -35,7 +42,11 @@ async function serviceLoader({ params, request }: LoaderFunctionArgs): Promise<S
   const [service, business, staff] = await Promise.all([
     session.authFetch<ServiceDetail>(`/v1/services/${encodeURIComponent(params.serviceId)}`, { signal }),
     session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal }),
-    allPages((cursor) => session.authFetch<ListPage<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, { signal })),
+    allPages((cursor) =>
+      session.authFetch<ListPage<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, {
+        signal,
+      }),
+    ),
   ]);
   return { service, business, staffNames: Object.fromEntries(staff.map((s) => [s.staffId, s.name])) };
 }
@@ -51,12 +62,16 @@ async function saveAction({ params, request }: ActionFunctionArgs): Promise<Save
   try {
     if (params.serviceId) {
       const saved = await session.authFetch<Service>(`/v1/services/${encodeURIComponent(params.serviceId)}`, {
-        method: "PATCH", body, signal: request.signal,
+        method: "PATCH",
+        body,
+        signal: request.signal,
       });
       return { saved, created: false };
     }
     const saved = await session.authFetch<Service>(`/v1/businesses/${encodeURIComponent(businessId)}/services`, {
-      method: "POST", body, signal: request.signal,
+      method: "POST",
+      body,
+      signal: request.signal,
     });
     return { saved, created: true };
   } catch (error) {
@@ -68,7 +83,9 @@ async function saveAction({ params, request }: ActionFunctionArgs): Promise<Save
 async function removeService(serviceId: string, sent: RemoveRequest, signal: AbortSignal): Promise<RemoveAnswer> {
   try {
     await session.authFetch(`/v1/services/${encodeURIComponent(serviceId)}/remove`, {
-      method: "POST", body: sent.confirm.length > 0 ? { confirm: { affectedBookingIds: sent.confirm } } : undefined, signal,
+      method: "POST",
+      body: sent.confirm.length > 0 ? { confirm: { affectedBookingIds: sent.confirm } } : undefined,
+      signal,
     });
     return { ...sent, done: true };
   } catch (error) {
@@ -110,7 +127,9 @@ function ServiceFormPage() {
   if (service?.removedAt) {
     return (
       <Page title={service.name}>
-        <p><Link to="/business/services">All services</Link></p>
+        <p>
+          <Link to="/business/services">All services</Link>
+        </p>
         <p>{service.name} has been removed. Customers can no longer book it.</p>
       </Page>
     );
@@ -147,20 +166,54 @@ function ServiceForm({ service, business, staffNames }: ServiceFormData) {
   const busy = fetcher.state !== "idle";
   return (
     <Page title={service ? `Edit ${service.name}` : "Add a service"}>
-      <p><Link to="/business/services">All services</Link></p>
+      <p>
+        <Link to="/business/services">All services</Link>
+      </p>
       {nothingToSave && <Status>There are no changes to save.</Status>}
       {error && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
-      {fields.body && <Alert><p>{fields.body}</p></Alert>}
+      {fields.body && (
+        <Alert>
+          <p>{fields.body}</p>
+        </Alert>
+      )}
       <form method="post" noValidate ref={form} className={formStyles.form} onSubmit={save}>
-        <TextField label="Name" name="name" autoComplete="off" required defaultValue={service?.name} error={fields.name} />
-        <TextAreaField label="Description" name="description" defaultValue={service?.description ?? ""} error={fields.description} />
+        <TextField
+          label="Name"
+          name="name"
+          autoComplete="off"
+          required
+          defaultValue={service?.name}
+          error={fields.name}
+        />
+        <TextAreaField
+          label="Description"
+          name="description"
+          defaultValue={service?.description ?? ""}
+          error={fields.description}
+        />
         {service && <p>Changes to duration or buffers apply to new bookings only.</p>}
         {numberFields.map(({ name, label }) => (
-          <TextField key={name} label={label} name={name} type="number" autoComplete="off" required
-            defaultValue={service ? String(service[name]) : name === "durationMinutes" ? "" : "0"} error={fields[name]} />
+          <TextField
+            key={name}
+            label={label}
+            name={name}
+            type="number"
+            autoComplete="off"
+            required
+            defaultValue={service ? String(service[name]) : name === "durationMinutes" ? "" : "0"}
+            error={fields[name]}
+          />
         ))}
-        <TextField label="Price" name="price" autoComplete="off" inputMode="decimal" required defaultValue={service?.price}
-          hint="For example 45.00" error={fields.price} />
+        <TextField
+          label="Price"
+          name="price"
+          autoComplete="off"
+          inputMode="decimal"
+          required
+          defaultValue={service?.price}
+          hint="For example 45.00"
+          error={fields.price}
+        />
         <button type="submit" disabled={busy}>
           {busy ? "Saving…" : service ? "Save" : "Add service"}
         </button>
@@ -170,7 +223,9 @@ function ServiceForm({ service, business, staffNames }: ServiceFormData) {
           name={service.name}
           question={`Remove ${service.name}? Customers can no longer book it, and it can't be brought back. Past bookings keep it.`}
           intro={`Removing ${service.name} cancels these bookings, which have not started:`}
-          describe={(b) => `${formatRange(b.startUtc, b.endUtc, business.timeZone)} with ${staffNames[b.staffId] ?? "a staff member"}`}
+          describe={(b) =>
+            `${formatRange(b.startUtc, b.endUtc, business.timeZone)} with ${staffNames[b.staffId] ?? "a staff member"}`
+          }
           note="Their customers and staff will be told."
           done={{ to: "/business/services", message: `${service.name} has been removed.` }}
         />
@@ -180,9 +235,15 @@ function ServiceForm({ service, business, staffNames }: ServiceFormData) {
 }
 
 export const newServiceRoute: RouteObject = {
-  path: "/business/services/new", loader: serviceLoader, action: saveAction, element: <ServiceFormPage />,
+  path: "/business/services/new",
+  loader: serviceLoader,
+  action: saveAction,
+  element: <ServiceFormPage />,
 };
 
 export const editServiceRoute: RouteObject = {
-  path: "/business/services/:serviceId", loader: serviceLoader, action: saveAction, element: <ServiceFormPage />,
+  path: "/business/services/:serviceId",
+  loader: serviceLoader,
+  action: saveAction,
+  element: <ServiceFormPage />,
 };

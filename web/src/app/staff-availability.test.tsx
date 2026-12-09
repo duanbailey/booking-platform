@@ -28,12 +28,22 @@ const week = {
 };
 const christmasEve = { date: "2026-12-24", unavailable: true, ranges: [] };
 const dec28 = {
-  date: "2026-12-28", unavailable: false,
-  ranges: [{ startLocal: "10:00", endLocal: "14:00" }, { startLocal: "15:00", endLocal: "17:00" }],
+  date: "2026-12-28",
+  unavailable: false,
+  ranges: [
+    { startLocal: "10:00", endLocal: "14:00" },
+    { startLocal: "15:00", endLocal: "17:00" },
+  ],
 };
 const sam = {
-  staffId: "s2", businessId: "b1", userId: "u2", name: "Sam Staff", removedAt: null, email: "sam@example.test",
-  invitePending: false, serviceIds: [],
+  staffId: "s2",
+  businessId: "b1",
+  userId: "u2",
+  name: "Sam Staff",
+  removedAt: null,
+  email: "sam@example.test",
+  invitePending: false,
+  serviceIds: [],
 };
 const affected = (id: string, startUtc: string, endUtc: string) => ({ bookingId: id, staffId: "s2", startUtc, endUtc });
 const tuesday9 = affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z");
@@ -79,9 +89,18 @@ describe("availability page", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Your availability" })).toBeInTheDocument();
     expect(screen.getByText("Times are in America/New_York, Cut & Dry's time zone.")).toBeInTheDocument();
-    const days = within(screen.getByRole("region", { name: "Weekly hours" })).getAllByRole("group", { name: /^[A-Z][a-z]+day$/ });
-    expect(days.map((d) => d.querySelector("legend")?.textContent))
-      .toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
+    const days = within(screen.getByRole("region", { name: "Weekly hours" })).getAllByRole("group", {
+      name: /^[A-Z][a-z]+day$/,
+    });
+    expect(days.map((d) => d.querySelector("legend")?.textContent)).toEqual([
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday",
+    ]);
     expect(within(row("Monday", 1)).getByLabelText("From")).toHaveValue("09:00");
     expect(within(row("Monday", 1)).getByLabelText("To")).toHaveValue("12:00");
     expect(within(row("Monday", 2)).getByLabelText("From")).toHaveValue("13:00");
@@ -97,8 +116,10 @@ describe("availability page", () => {
     renderApp("/staff/s2/availability");
 
     const weekly = await screen.findByRole("region", { name: "Weekly hours" });
-    expect(weekly).toHaveTextContent("An appointment must fit inside one set of hours: 10:00-12:00 and 12:00-13:00 stay "
-      + "separate. For one continuous period, enter one set of hours.");
+    expect(weekly).toHaveTextContent(
+      "An appointment must fit inside one set of hours: 10:00-12:00 and 12:00-13:00 stay " +
+        "separate. For one continuous period, enter one set of hours.",
+    );
   });
 
   it("shows the owner a member's availability under their name, linking back to their page", async () => {
@@ -176,7 +197,9 @@ describe("weekly hours", () => {
 
     await user.click(within(row("Wednesday", 1)).getByRole("button", { name: "Remove Wednesday, hours 1" }));
 
-    await vi.waitFor(() => expect(within(day("Wednesday")).getByRole("button", { name: "Add hours on Wednesday" })).toHaveFocus());
+    await vi.waitFor(() =>
+      expect(within(day("Wednesday")).getByRole("button", { name: "Add hours on Wednesday" })).toHaveFocus(),
+    );
     expect(day("Wednesday")).toHaveTextContent("Not available");
     await user.click(screen.getByRole("button", { name: "Save weekly hours" }));
     await findStatus();
@@ -231,7 +254,9 @@ describe("weekly hours", () => {
 
   it("shows the API's problem with the hours above the button", async () => {
     samApi({
-      [SET_WEEKLY]: [apiError(400, "ValidationFailed", { fields: { blocks: "Blocks on the same day must not overlap." } })],
+      [SET_WEEKLY]: [
+        apiError(400, "ValidationFailed", { fields: { blocks: "Blocks on the same day must not overlap." } }),
+      ],
     });
     renderApp("/staff/s2/availability");
     const user = userEvent.setup();
@@ -257,7 +282,10 @@ describe("weekly hours", () => {
 
   it("R6: lists the bookings the new hours would cancel, and saves on confirmation", async () => {
     const api = samApi({
-      [SET_WEEKLY]: [apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9] }), json(200, { blocks: [] })],
+      [SET_WEEKLY]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9] }),
+        json(200, { blocks: [] }),
+      ],
     });
     renderApp("/staff/s2/availability");
     const user = userEvent.setup();
@@ -265,13 +293,18 @@ describe("weekly hours", () => {
     await user.click(within(row("Wednesday", 1)).getByRole("button", { name: "Remove Wednesday, hours 1" }));
     await user.click(screen.getByRole("button", { name: "Save weekly hours" }));
 
-    const confirm = await screen.findByRole("region", { name: "Saving these hours cancels these bookings, which would fall outside them:" });
+    const confirm = await screen.findByRole("region", {
+      name: "Saving these hours cancels these bookings, which would fall outside them:",
+    });
     expect(within(confirm).getByRole("listitem")).toHaveTextContent(TUESDAY9);
     expect(confirm).toHaveTextContent("Their customers will be told.");
     await user.click(within(confirm).getByRole("button", { name: "Save and cancel 1 booking" }));
 
     expect(await findStatus()).toHaveTextContent("Your weekly hours have been saved.");
-    expect(api.calls(SET_WEEKLY)[1]!.body).toEqual({ blocks: week.blocks.slice(0, 2), confirm: { affectedBookingIds: ["bk1"] } });
+    expect(api.calls(SET_WEEKLY)[1]!.body).toEqual({
+      blocks: week.blocks.slice(0, 2),
+      confirm: { affectedBookingIds: ["bk1"] },
+    });
   });
 
   it("R6: puts the saved hours back when the staff member keeps the current hours", async () => {
@@ -295,8 +328,10 @@ describe("weekly hours", () => {
   it("R6: shows the new list, saying it changed, when the API answers with a different one", async () => {
     const other = affected("bk2", "2026-12-02T15:00:00Z", "2026-12-02T16:00:00Z");
     samApi({
-      [SET_WEEKLY]: [apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9] }),
-        apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9, other] })],
+      [SET_WEEKLY]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9] }),
+        apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9, other] }),
+      ],
     });
     renderApp("/staff/s2/availability");
     const user = userEvent.setup();
@@ -362,7 +397,14 @@ describe("date exceptions", () => {
   });
 
   it("R8: sets different hours for a date, with the touching-hours note", async () => {
-    const api = samApi({ [XMAS]: [json(200, { date: "2026-12-24", unavailable: false, ranges: [{ startLocal: "10:00", endLocal: "13:00" }] })] }, []);
+    const api = samApi(
+      {
+        [XMAS]: [
+          json(200, { date: "2026-12-24", unavailable: false, ranges: [{ startLocal: "10:00", endLocal: "13:00" }] }),
+        ],
+      },
+      [],
+    );
     renderApp("/staff/s2/availability");
     const user = userEvent.setup();
 
@@ -391,8 +433,9 @@ describe("date exceptions", () => {
     await user.type(screen.getByLabelText("Date"), "2026-11-20");
     await user.click(screen.getByRole("button", { name: "Save exception" }));
 
-    expect(await findStatus())
-      .toHaveTextContent("The exception for Friday 20 November 2026 has been saved. Past dates aren't listed.");
+    expect(await findStatus()).toHaveTextContent(
+      "The exception for Friday 20 November 2026 has been saved. Past dates aren't listed.",
+    );
   });
 
   it("warns that a date which already has an exception will be replaced", async () => {
@@ -438,12 +481,15 @@ describe("date exceptions", () => {
     expect(within(form).queryByLabelText("Date")).not.toBeInTheDocument();
     expect(within(form).getByRole("radio", { name: "Different hours" })).toBeChecked();
     expect(within(within(form).getByRole("group", { name: "Hours 2" })).getByLabelText("From")).toHaveValue("15:00");
-    await user.click(within(within(form).getByRole("group", { name: "Hours 2" })).getByRole("button", { name: "Remove hours 2" }));
+    await user.click(
+      within(within(form).getByRole("group", { name: "Hours 2" })).getByRole("button", { name: "Remove hours 2" }),
+    );
     await user.click(within(form).getByRole("button", { name: "Save exception" }));
 
     expect(await findStatus()).toHaveTextContent("The exception for Monday 28 December 2026 has been saved.");
-    expect(api.calls("PUT /v1/staff/s2/date-exceptions/2026-12-28")[0]!.body)
-      .toEqual({ ranges: [{ startLocal: "10:00", endLocal: "14:00" }] });
+    expect(api.calls("PUT /v1/staff/s2/date-exceptions/2026-12-28")[0]!.body).toEqual({
+      ranges: [{ startLocal: "10:00", endLocal: "14:00" }],
+    });
   });
 
   it("closes the form on Cancel without calling the API", async () => {
@@ -471,8 +517,9 @@ describe("date exceptions", () => {
 
     expect(within(form).getByLabelText("Date")).toHaveAccessibleDescription("Enter a date.");
     await vi.waitFor(() => expect(within(form).getByLabelText("Date")).toHaveFocus());
-    expect(within(within(form).getByRole("group", { name: "Hours 1" })).getByLabelText("From"))
-      .toHaveAccessibleDescription("Enter a time.");
+    expect(
+      within(within(form).getByRole("group", { name: "Hours 1" })).getByLabelText("From"),
+    ).toHaveAccessibleDescription("Enter a time.");
     expect(api.calls(XMAS)).toHaveLength(0);
   });
 
@@ -489,16 +536,21 @@ describe("date exceptions", () => {
   });
 
   it("R6: lists the bookings the exception would cancel, and saves on confirmation", async () => {
-    const api = samApi({
-      [XMAS]: [apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9] }), json(200, christmasEve)],
-    }, []);
+    const api = samApi(
+      {
+        [XMAS]: [apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9] }), json(200, christmasEve)],
+      },
+      [],
+    );
     renderApp("/staff/s2/availability");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Add a date exception" }));
     await user.type(screen.getByLabelText("Date"), "2026-12-24");
     await user.click(screen.getByRole("button", { name: "Save exception" }));
 
-    const confirm = await screen.findByRole("region", { name: "Saving this exception cancels these bookings, which would fall outside it:" });
+    const confirm = await screen.findByRole("region", {
+      name: "Saving this exception cancels these bookings, which would fall outside it:",
+    });
     expect(within(confirm).getByRole("listitem")).toHaveTextContent(TUESDAY9);
     expect(confirm).toHaveTextContent("Their customers will be told.");
     await user.click(within(confirm).getByRole("button", { name: "Save and cancel 1 booking" }));
@@ -583,21 +635,41 @@ describe("links to availability and time off", () => {
     renderApp("/home");
 
     const section = await screen.findByRole("region", { name: "Staff" });
-    expect(within(section).getByRole("link", { name: "Your availability" })).toHaveAttribute("href", "/staff/s2/availability");
+    expect(within(section).getByRole("link", { name: "Your availability" })).toHaveAttribute(
+      "href",
+      "/staff/s2/availability",
+    );
     expect(within(section).getByRole("link", { name: "Your time off" })).toHaveAttribute("href", "/staff/s2/time-off");
   });
 
   it("names the business when the staff member works at several", async () => {
-    staffApi({
-      "GET /v1/businesses/b2": [always(() => json(200, { id: "b2", name: "Fade Street", timeZone: "Europe/London" }))],
-    }, [{ staffId: "s7", businessId: "b2" }]);
+    staffApi(
+      {
+        "GET /v1/businesses/b2": [
+          always(() => json(200, { id: "b2", name: "Fade Street", timeZone: "Europe/London" })),
+        ],
+      },
+      [{ staffId: "s7", businessId: "b2" }],
+    );
     renderApp("/home");
 
     const section = await screen.findByRole("region", { name: "Staff" });
-    expect(within(section).getByRole("link", { name: "Your availability at Cut & Dry" })).toHaveAttribute("href", "/staff/s2/availability");
-    expect(within(section).getByRole("link", { name: "Your time off at Cut & Dry" })).toHaveAttribute("href", "/staff/s2/time-off");
-    expect(within(section).getByRole("link", { name: "Your availability at Fade Street" })).toHaveAttribute("href", "/staff/s7/availability");
-    expect(within(section).getByRole("link", { name: "Your time off at Fade Street" })).toHaveAttribute("href", "/staff/s7/time-off");
+    expect(within(section).getByRole("link", { name: "Your availability at Cut & Dry" })).toHaveAttribute(
+      "href",
+      "/staff/s2/availability",
+    );
+    expect(within(section).getByRole("link", { name: "Your time off at Cut & Dry" })).toHaveAttribute(
+      "href",
+      "/staff/s2/time-off",
+    );
+    expect(within(section).getByRole("link", { name: "Your availability at Fade Street" })).toHaveAttribute(
+      "href",
+      "/staff/s7/availability",
+    );
+    expect(within(section).getByRole("link", { name: "Your time off at Fade Street" })).toHaveAttribute(
+      "href",
+      "/staff/s7/time-off",
+    );
   });
 
   it("links the owner to a member's pages from the member's page, but not a removed member's", async () => {
@@ -609,7 +681,10 @@ describe("links to availability and time off", () => {
     expect(screen.getByRole("link", { name: "Time off" })).toHaveAttribute("href", "/staff/s2/time-off");
     first.unmount();
 
-    ownerApi({ [GET_SAM]: [always(() => json(200, { ...sam, removedAt: "2026-11-20T15:00:00Z" }))], [services]: [always(() => page([]))] });
+    ownerApi({
+      [GET_SAM]: [always(() => json(200, { ...sam, removedAt: "2026-11-20T15:00:00Z" }))],
+      [services]: [always(() => page([]))],
+    });
     renderApp("/business/staff/s2");
     await screen.findByText(/was removed from Cut & Dry/);
     expect(screen.queryByRole("link", { name: "Availability" })).not.toBeInTheDocument();

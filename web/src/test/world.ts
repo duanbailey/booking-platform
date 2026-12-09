@@ -6,12 +6,23 @@ import { always, json, me, mockApi, token, type Answer } from "./api";
 export const NOW = "2026-11-30T12:00:00Z";
 
 export const business = {
-  id: "b1", name: "Cut & Dry", timeZone: "America/New_York", minNoticeMinutes: 120, cancellationWindowHours: 24,
-  maxAdvanceDays: 21, slotStepMinutes: 30,
+  id: "b1",
+  name: "Cut & Dry",
+  timeZone: "America/New_York",
+  minNoticeMinutes: 120,
+  cancellationWindowHours: 24,
+  maxAdvanceDays: 21,
+  slotStepMinutes: 30,
 };
 export const haircut = {
-  id: "svc1", businessId: "b1", name: "Haircut", description: "Wash, cut and dry.", durationMinutes: 60,
-  bufferBeforeMinutes: 10, bufferAfterMinutes: 5, price: "45.00",
+  id: "svc1",
+  businessId: "b1",
+  name: "Haircut",
+  description: "Wash, cut and dry.",
+  durationMinutes: 60,
+  bufferBeforeMinutes: 10,
+  bufferAfterMinutes: 5,
+  price: "45.00",
 };
 export const staffPage = {
   items: [
@@ -24,9 +35,18 @@ export const staffPage = {
 /** A booking of Haircut with Olive Owner (s1) for Cara Customer. */
 export function booking(id: string, startUtc: string, endUtc: string, over: Record<string, unknown> = {}) {
   return {
-    id, businessId: "b1", businessTimeZone: "America/New_York", serviceId: "svc1", staffId: "s1",
-    customer: { userId: "u9", name: "Cara Customer", email: "cara@example.test", timeZone: "America/New_York" }, startUtc, endUtc,
-    status: "Confirmed", cancelledAt: null, cancellationReason: null, ...over,
+    id,
+    businessId: "b1",
+    businessTimeZone: "America/New_York",
+    serviceId: "svc1",
+    staffId: "s1",
+    customer: { userId: "u9", name: "Cara Customer", email: "cara@example.test", timeZone: "America/New_York" },
+    startUtc,
+    endUtc,
+    status: "Confirmed",
+    cancelledAt: null,
+    cancellationReason: null,
+    ...over,
   };
 }
 
@@ -57,10 +77,18 @@ export function ownerApi(extra: Record<string, Answer[]> = {}) {
  * at other businesses.
  */
 export function staffApi(extra: Record<string, Answer[]> = {}, more: { staffId: string; businessId: string }[] = []) {
-  return worldApi(json(200, {
-    id: "u2", email: "sam@example.test", name: "Sam Staff", timeZone: "America/New_York", isAdmin: false,
-    ownedBusinessId: null, staff: [{ staffId: "s2", businessId: "b1" }, ...more],
-  }), extra);
+  return worldApi(
+    json(200, {
+      id: "u2",
+      email: "sam@example.test",
+      name: "Sam Staff",
+      timeZone: "America/New_York",
+      isAdmin: false,
+      ownedBusinessId: null,
+      staff: [{ staffId: "s2", businessId: "b1" }, ...more],
+    }),
+    extra,
+  );
 }
 
 function worldApi(user: Response, extra: Record<string, Answer[]>) {

@@ -14,7 +14,11 @@ export interface HandlerContext {
    * not repeat for a Sent email, such as making a new invite token, T26) and whose failure marks the row Failed; a send error marks the row Failed and is rethrown, failing the message so
    * SQS delivers it again, and the retry sends only what is not Sent yet.
    */
-  sendEmail(recipientUserId: string, kind: NotificationKind, compose: (contact: Contact) => EmailContent | Promise<EmailContent>): Promise<void>;
+  sendEmail(
+    recipientUserId: string,
+    kind: NotificationKind,
+    compose: (contact: Contact) => EmailContent | Promise<EmailContent>,
+  ): Promise<void>;
 }
 
 export type EventHandler = (context: HandlerContext) => Promise<void>;
@@ -43,7 +47,11 @@ export interface PipelineDeps {
 /** Parses, validates and handles one message body; throws to fail the message (T23). */
 export async function processMessage(body: string, deps: PipelineDeps): Promise<Envelope> {
   const event = deps.parse(body);
-  const log = withFields(deps.log, { eventId: event.eventId, eventType: event.eventType, correlationId: event.correlationId });
+  const log = withFields(deps.log, {
+    eventId: event.eventId,
+    eventType: event.eventType,
+    correlationId: event.correlationId,
+  });
   const handler = deps.handlers.get(`${event.eventType}.v${event.schemaVersion}`);
   if (!handler) throw new NoHandlerError(`No handler for ${event.eventType} v${event.schemaVersion} yet.`);
 

@@ -17,10 +17,14 @@ const SAMS = `GET /v1/businesses/b1/bookings?staffId=s2&from=${NOW_Q}&limit=50`;
 
 const olives = booking("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z");
 const sams = booking("bk2", "2026-12-02T15:00:00Z", "2026-12-02T16:00:00Z", {
-  staffId: "s2", customer: { userId: "u8", name: "Dan Diner", email: "dan@example.test", timeZone: "Europe/London" },
+  staffId: "s2",
+  customer: { userId: "u8", name: "Dan Diner", email: "dan@example.test", timeZone: "Europe/London" },
 });
 const cancelled = booking("bk3", "2026-12-03T15:00:00Z", "2026-12-03T16:00:00Z", {
-  staffId: "s2", status: "Cancelled", cancelledAt: "2026-11-29T10:00:00Z", cancellationReason: "CustomerCancelled",
+  staffId: "s2",
+  status: "Cancelled",
+  cancelledAt: "2026-11-29T10:00:00Z",
+  cancellationReason: "CustomerCancelled",
 });
 const byReason = (id: string, cancellationReason: string) => ({ ...cancelled, id, cancellationReason });
 
@@ -55,15 +59,28 @@ describe("the owner's bookings", () => {
 
   it("marks cancelled bookings by who cancelled them and why", async () => {
     ownerApi({
-      [UPCOMING]: [always(() => page([cancelled, byReason("b5", "BusinessCancelled"), byReason("b6", "TimeOff"),
-        byReason("b7", "AvailabilityChanged"), byReason("b8", "StaffRemoved"), byReason("b9", "ServiceRemoved")]))],
+      [UPCOMING]: [
+        always(() =>
+          page([
+            cancelled,
+            byReason("b5", "BusinessCancelled"),
+            byReason("b6", "TimeOff"),
+            byReason("b7", "AvailabilityChanged"),
+            byReason("b8", "StaffRemoved"),
+            byReason("b9", "ServiceRemoved"),
+          ]),
+        ),
+      ],
     });
     renderApp("/manage/b1/bookings");
 
     const items = await screen.findAllByRole("listitem");
     expect(items.map((i) => i.querySelector("p:nth-of-type(3)")?.textContent)).toEqual([
-      "Cancelled by the customer", "Cancelled by Cut & Dry", "Cancelled by Cut & Dry (time off)",
-      "Cancelled by Cut & Dry (availability changed)", "Cancelled by Cut & Dry (staff removed)",
+      "Cancelled by the customer",
+      "Cancelled by Cut & Dry",
+      "Cancelled by Cut & Dry (time off)",
+      "Cancelled by Cut & Dry (availability changed)",
+      "Cancelled by Cut & Dry (staff removed)",
       "Cancelled by Cut & Dry (service removed)",
     ]);
   });
@@ -74,7 +91,9 @@ describe("the owner's bookings", () => {
 
     const items = await screen.findAllByRole("listitem");
     expect(items[0]).not.toHaveTextContent("Customer's time");
-    expect(items[1]).toHaveTextContent("Customer's time: Wednesday 2 December 2026, 15:00-16:00 Europe/London (UTC+00:00)");
+    expect(items[1]).toHaveTextContent(
+      "Customer's time: Wednesday 2 December 2026, 15:00-16:00 Europe/London (UTC+00:00)",
+    );
   });
 
   it("filters by staff member", async () => {
@@ -83,7 +102,11 @@ describe("the owner's bookings", () => {
     const user = userEvent.setup();
 
     const filter = await screen.findByLabelText("Staff");
-    expect([...(filter as HTMLSelectElement).options].map((o) => o.text)).toEqual(["Everyone", "Olive Owner", "Sam Staff"]);
+    expect([...(filter as HTMLSelectElement).options].map((o) => o.text)).toEqual([
+      "Everyone",
+      "Olive Owner",
+      "Sam Staff",
+    ]);
     await user.selectOptions(filter, "Sam Staff");
     await user.click(screen.getByRole("button", { name: "Show" }));
 
@@ -103,7 +126,10 @@ describe("the owner's bookings", () => {
     await user.click(await screen.findByRole("link", { name: "Past bookings" }));
 
     expect(await screen.findByText("No past bookings.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Upcoming bookings" })).toHaveAttribute("href", "/manage/b1/bookings?staff=s2");
+    expect(screen.getByRole("link", { name: "Upcoming bookings" })).toHaveAttribute(
+      "href",
+      "/manage/b1/bookings?staff=s2",
+    );
   });
 
   it("says when there are none", async () => {
@@ -176,18 +202,32 @@ describe("links to bookings", () => {
 
     const section = await screen.findByRole("region", { name: "Staff" });
     expect(within(section).getByRole("link", { name: "Your bookings" })).toHaveAttribute("href", "/manage/b1/bookings");
-    expect(within(section).getByRole("link", { name: "Book for a customer" })).toHaveAttribute("href", "/manage/b1/book");
+    expect(within(section).getByRole("link", { name: "Book for a customer" })).toHaveAttribute(
+      "href",
+      "/manage/b1/book",
+    );
   });
 
   it("names the business when the staff member works at several", async () => {
-    staffApi({
-      "GET /v1/businesses/b2": [always(() => json(200, { id: "b2", name: "Fade Street", timeZone: "Europe/London" }))],
-    }, [{ staffId: "s7", businessId: "b2" }]);
+    staffApi(
+      {
+        "GET /v1/businesses/b2": [
+          always(() => json(200, { id: "b2", name: "Fade Street", timeZone: "Europe/London" })),
+        ],
+      },
+      [{ staffId: "s7", businessId: "b2" }],
+    );
     renderApp("/home");
 
     const section = await screen.findByRole("region", { name: "Staff" });
-    expect(within(section).getByRole("link", { name: "Your bookings at Fade Street" })).toHaveAttribute("href", "/manage/b2/bookings");
-    expect(within(section).getByRole("link", { name: "Book for a customer at Cut & Dry" })).toHaveAttribute("href", "/manage/b1/book");
+    expect(within(section).getByRole("link", { name: "Your bookings at Fade Street" })).toHaveAttribute(
+      "href",
+      "/manage/b2/bookings",
+    );
+    expect(within(section).getByRole("link", { name: "Book for a customer at Cut & Dry" })).toHaveAttribute(
+      "href",
+      "/manage/b1/book",
+    );
   });
 
   it("links the owner to all bookings and booking for a customer from home", async () => {
@@ -196,18 +236,33 @@ describe("links to bookings", () => {
 
     const section = await screen.findByRole("region", { name: "Owner" });
     expect(within(section).getByRole("link", { name: "All bookings" })).toHaveAttribute("href", "/manage/b1/bookings");
-    expect(within(section).getByRole("link", { name: "Book for a customer" })).toHaveAttribute("href", "/manage/b1/book");
+    expect(within(section).getByRole("link", { name: "Book for a customer" })).toHaveAttribute(
+      "href",
+      "/manage/b1/book",
+    );
   });
 
   it("links the owner to a member's bookings from the member's page", async () => {
     const sam = {
-      staffId: "s2", businessId: "b1", userId: "u2", name: "Sam Staff", removedAt: null, email: "sam@example.test",
-      invitePending: false, serviceIds: [],
+      staffId: "s2",
+      businessId: "b1",
+      userId: "u2",
+      name: "Sam Staff",
+      removedAt: null,
+      email: "sam@example.test",
+      invitePending: false,
+      serviceIds: [],
     };
-    ownerApi({ "GET /v1/staff/s2": [always(() => json(200, sam))], "GET /v1/businesses/b1/services?limit=200": [always(() => page([]))] });
+    ownerApi({
+      "GET /v1/staff/s2": [always(() => json(200, sam))],
+      "GET /v1/businesses/b1/services?limit=200": [always(() => page([]))],
+    });
     renderApp("/business/staff/s2");
 
-    expect(await screen.findByRole("link", { name: "Bookings" })).toHaveAttribute("href", "/manage/b1/bookings?staff=s2");
+    expect(await screen.findByRole("link", { name: "Bookings" })).toHaveAttribute(
+      "href",
+      "/manage/b1/bookings?staff=s2",
+    );
   });
 });
 

@@ -20,7 +20,10 @@ async function changeAction({ request }: ActionFunctionArgs): Promise<ChangeAnsw
   try {
     const tokens = await session.authFetch<AuthToken>("/v1/auth/change-password", {
       method: "POST",
-      body: { currentPassword: String(form.get("currentPassword") ?? ""), newPassword: String(form.get("newPassword") ?? "") },
+      body: {
+        currentPassword: String(form.get("currentPassword") ?? ""),
+        newPassword: String(form.get("newPassword") ?? ""),
+      },
       signal: request.signal,
     });
     session.setTokens(tokens);
@@ -34,7 +37,8 @@ async function changeAction({ request }: ActionFunctionArgs): Promise<ChangeAnsw
 function problems(answer: ChangeAnswer | undefined): Record<string, string> {
   if (!answer || "changed" in answer) return {};
   if ("fields" in answer) return answer.fields;
-  if (answer.error.code === "CurrentPasswordIncorrect") return { currentPassword: "The current password is incorrect." };
+  if (answer.error.code === "CurrentPasswordIncorrect")
+    return { currentPassword: "The current password is incorrect." };
   return fieldErrors(answer.error);
 }
 
@@ -54,20 +58,46 @@ function ChangePasswordPage() {
   return (
     <Page title="Change password">
       {shared && <ErrorMessage error={error} />}
-      {fields.body && <Alert><p>{fields.body}</p></Alert>}
+      {fields.body && (
+        <Alert>
+          <p>{fields.body}</p>
+        </Alert>
+      )}
       <Form method="post" noValidate ref={form} className={styles.form}>
-        <TextField label="Current password" name="currentPassword" type="password" autoComplete="current-password"
-          required error={fields.currentPassword} />
-        <TextField label="New password" name="newPassword" type="password" autoComplete="new-password" required
-          error={fields.newPassword} />
-        <TextField label="Confirm new password" name="confirmPassword" type="password" autoComplete="new-password"
-          required error={fields.confirmPassword} />
-        <button type="submit" disabled={submitting}>{submitting ? "Changing password…" : "Change password"}</button>
+        <TextField
+          label="Current password"
+          name="currentPassword"
+          type="password"
+          autoComplete="current-password"
+          required
+          error={fields.currentPassword}
+        />
+        <TextField
+          label="New password"
+          name="newPassword"
+          type="password"
+          autoComplete="new-password"
+          required
+          error={fields.newPassword}
+        />
+        <TextField
+          label="Confirm new password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          required
+          error={fields.confirmPassword}
+        />
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Changing password…" : "Change password"}
+        </button>
       </Form>
     </Page>
   );
 }
 
 export const changePasswordRoute: RouteObject = {
-  path: "/change-password", action: changeAction, element: <ChangePasswordPage />,
+  path: "/change-password",
+  action: changeAction,
+  element: <ChangePasswordPage />,
 };

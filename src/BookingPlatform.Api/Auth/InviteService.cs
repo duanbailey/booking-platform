@@ -77,7 +77,10 @@ public sealed class InviteService(
 
         var invite = new UserInvite
         {
-            Id = Guid.NewGuid(), UserId = userId, CreatedBy = callerId, CreatedAt = time.GetUtcNow().UtcDateTime,
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            CreatedBy = callerId,
+            CreatedAt = time.GetUtcNow().UtcDateTime,
         };
         db.UserInvites.Add(invite);
         outbox.Add(new AccessGranted(userId, businessId, role, invite.Id, callerId));

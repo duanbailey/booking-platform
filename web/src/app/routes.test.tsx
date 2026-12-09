@@ -23,7 +23,13 @@ describe("root route", () => {
   });
 
   it("shows the shared error message for an error a screen doesn't handle", async () => {
-    const boom = { path: "/boom", loader: () => { throw new Error("boom"); }, element: <p>Never</p> };
+    const boom = {
+      path: "/boom",
+      loader: () => {
+        throw new Error("boom");
+      },
+      element: <p>Never</p>,
+    };
 
     renderAt("/boom", [boom]);
 

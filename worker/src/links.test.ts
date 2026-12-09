@@ -4,7 +4,7 @@ import { tokenHash } from './links';
 // SHA-256 of its UTF-8 bytes, specs/05-data-model.md). The API's TokenHashTests asserts the same value for
 // TokenHash.Of; change both together or every invite and recovery link stops working.
 describe('token hash', () => {
-  it('is lowercase hex SHA-256, the same value as the API\'s TokenHash.Of', () => {
+  it("is lowercase hex SHA-256, the same value as the API's TokenHash.Of", () => {
     expect(tokenHash('example-token')).toBe('4d1566a1d7df42a8517456d60ea06ed284e535cfe4c956aa6ee172dbcdf945f7');
   });
 });

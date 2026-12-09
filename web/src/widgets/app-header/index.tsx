@@ -8,7 +8,9 @@ export function AppHeader() {
   const { user } = useSession();
   return (
     <header className={styles.header}>
-      <Link to="/home" className={styles.name}>Booking platform</Link>
+      <Link to="/home" className={styles.name}>
+        Booking platform
+      </Link>
       <div className={styles.user}>
         <span>{user?.name}</span>
         {user && rolesOf(user).customer && <Link to="/bookings">My bookings</Link>}

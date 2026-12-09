@@ -16,7 +16,9 @@ export class ContactDirectory {
   constructor(private readonly pool: Pool) {}
 
   async find(userId: string): Promise<Contact | null> {
-    const [rows] = await this.pool.query<RowDataPacket[]>('SELECT id, email, name, time_zone FROM users WHERE id = ?', [userId]);
+    const [rows] = await this.pool.query<RowDataPacket[]>('SELECT id, email, name, time_zone FROM users WHERE id = ?', [
+      userId,
+    ]);
     const row = rows[0];
     return row ? { userId: row.id, email: row.email, name: row.name, timeZone: row.time_zone } : null;
   }

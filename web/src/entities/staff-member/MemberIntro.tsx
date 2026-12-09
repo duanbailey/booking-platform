@@ -9,9 +9,17 @@ export function MemberIntro({ member, other }: { member: StaffMember; other: "av
   const path = `/staff/${member.staffId}/${other === "availability" ? "availability" : "time-off"}`;
   return (
     <>
-      {member.owner && <p><Link to={`/business/staff/${member.staffId}`}>Back to {member.name}</Link></p>}
-      <p>Times are in {member.business.timeZone}, {member.business.name}'s time zone.</p>
-      <p><Link to={path}>{whose(member, other)}</Link></p>
+      {member.owner && (
+        <p>
+          <Link to={`/business/staff/${member.staffId}`}>Back to {member.name}</Link>
+        </p>
+      )}
+      <p>
+        Times are in {member.business.timeZone}, {member.business.name}'s time zone.
+      </p>
+      <p>
+        <Link to={path}>{whose(member, other)}</Link>
+      </p>
     </>
   );
 }

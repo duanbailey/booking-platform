@@ -3,7 +3,17 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, RouteObject } from "react-
 import { Form, useFetcher, useLoaderData, useNavigate } from "react-router";
 import { businessRole, session, useSession } from "@/entities/session";
 import { ApiError } from "@/shared/api/client";
-import { allPages, pageQuery, type AffectedBooking, type Booking, type Business, type Page as ListPage, type Service, type Slot, type Staff } from "@/shared/api/pages";
+import {
+  allPages,
+  pageQuery,
+  type AffectedBooking,
+  type Booking,
+  type Business,
+  type Page as ListPage,
+  type Service,
+  type Slot,
+  type Staff,
+} from "@/shared/api/pages";
 import type { components } from "@/shared/api/schema";
 import { formatDuration, formatRange } from "@/shared/lib/time";
 import { Alert, ErrorMessage } from "@/shared/ui/ErrorMessage";
@@ -13,7 +23,14 @@ import formStyles from "@/shared/ui/Form.module.css";
 import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
 import { insideNotice, NoticeOption, overrideNote } from "@/widgets/managed-booking";
-import { loadSlotRange, refusalMessage, refusals, SlotList, SlotRange, type SlotRangeData } from "@/widgets/slot-picker";
+import {
+  loadSlotRange,
+  refusalMessage,
+  refusals,
+  SlotList,
+  SlotRange,
+  type SlotRangeData,
+} from "@/widgets/slot-picker";
 
 // T41: stories "Staff or owner books on behalf of a customer" and "Owner or staff overrides the minimum notice period"
 // (createBooking with customerEmail and overrideMinimumNotice; listSlots with ignoreMinimumNotice): the service, the
@@ -51,18 +68,34 @@ async function bookLoader({ params, request }: LoaderFunctionArgs): Promise<Book
   const id = encodeURIComponent(businessId);
   const [business, services, staff, service] = await Promise.all([
     session.authFetch<Business>(`/v1/businesses/${id}`, { signal }),
-    allPages((cursor) => session.authFetch<ListPage<Service>>(`/v1/businesses/${id}/services${pageQuery(cursor)}`, { signal })),
-    allPages((cursor) => session.authFetch<ListPage<Staff>>(`/v1/businesses/${id}/staff${pageQuery(cursor)}`, { signal })),
+    allPages((cursor) =>
+      session.authFetch<ListPage<Service>>(`/v1/businesses/${id}/services${pageQuery(cursor)}`, { signal }),
+    ),
+    allPages((cursor) =>
+      session.authFetch<ListPage<Staff>>(`/v1/businesses/${id}/staff${pageQuery(cursor)}`, { signal }),
+    ),
     serviceId ? session.authFetch<ServiceDetail>(`/v1/services/${encodeURIComponent(serviceId)}`, { signal }) : null,
   ]);
   // The owner books with anyone; staff only with themselves (specs/07-nfr.md).
   const staffId = role.owner ? null : role.staffId;
   const notPerformed = service !== null && staffId !== null && !service.staff.some((s) => s.staffId === staffId);
-  const range = service && !notPerformed
-    ? await loadSlotRange(service.id, business, url, signal, staffId ?? undefined, notice)
-    : null;
+  const range =
+    service && !notPerformed
+      ? await loadSlotRange(service.id, business, url, signal, staffId ?? undefined, notice)
+      : null;
   const staffNames = Object.fromEntries(staff.map((s) => [s.staffId, s.name]));
-  return { business, services, staffNames, owner: role.owner, service, serviceMissing, notice, notPerformed, staffId, range };
+  return {
+    business,
+    services,
+    staffNames,
+    owner: role.owner,
+    service,
+    serviceMissing,
+    notice,
+    notPerformed,
+    staffId,
+    range,
+  };
 }
 
 interface BookRequest {
@@ -85,7 +118,10 @@ async function bookAction({ request }: ActionFunctionArgs): Promise<BookAnswer> 
       method: "POST",
       headers: { "Idempotency-Key": sent.key },
       body: {
-        serviceId: sent.serviceId, staffId: sent.staffId, startUtc: sent.startUtc, customerEmail: sent.customerEmail,
+        serviceId: sent.serviceId,
+        staffId: sent.staffId,
+        startUtc: sent.startUtc,
+        customerEmail: sent.customerEmail,
         ...(sent.override ? { overrideMinimumNotice: true } : {}),
         ...(sent.confirm.length > 0 ? { confirm: { affectedBookingIds: sent.confirm } } : {}),
       },
@@ -110,12 +146,25 @@ function BookPage() {
     <>
       <div className={fieldStyles.field}>
         <label htmlFor="service">Service</label>
-        <select id="service" name="service" defaultValue={service?.id ?? ""}
-          aria-invalid={serviceMissing ? true : undefined} aria-describedby={serviceMissing ? "service-error" : undefined}>
+        <select
+          id="service"
+          name="service"
+          defaultValue={service?.id ?? ""}
+          aria-invalid={serviceMissing ? true : undefined}
+          aria-describedby={serviceMissing ? "service-error" : undefined}
+        >
           {!service && <option value="">Choose a service</option>}
-          {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {services.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
         </select>
-        {serviceMissing && <p id="service-error" className={fieldStyles.error}>Choose a service.</p>}
+        {serviceMissing && (
+          <p id="service-error" className={fieldStyles.error}>
+            Choose a service.
+          </p>
+        )}
       </div>
       <NoticeOption minNoticeMinutes={business.minNoticeMinutes} checked={notice} />
     </>
@@ -131,13 +180,22 @@ function BookPage() {
       )}
       {notPerformed && service && <p>You don't perform {service.name}.</p>}
       {service && range && (
-        <Booker key={service.id} data={data} service={service} range={range}
+        <Booker
+          key={service.id}
+          data={data}
+          service={service}
+          range={range}
           frame={(children) => (
-            <SlotRange business={business} range={range} fields={choice}
-              query={{ service: service.id, ...(notice ? { notice: "1" } : {}) }}>
+            <SlotRange
+              business={business}
+              range={range}
+              fields={choice}
+              query={{ service: service.id, ...(notice ? { notice: "1" } : {}) }}
+            >
               {children}
             </SlotRange>
-          )} />
+          )}
+        />
       )}
     </Page>
   );
@@ -167,14 +225,20 @@ function Booker({ data, service, range, frame }: BookerProps) {
   const booked = answer && "booked" in answer ? answer.booked : null;
   const error = answer && "error" in answer ? answer.error : null;
   const refused = error && refusals.includes(error.code) ? error : null;
-  const ownEmail = error?.code === "Forbidden" && review !== null && review.email.toLowerCase() === user?.email.toLowerCase();
+  const ownEmail =
+    error?.code === "Forbidden" && review !== null && review.email.toLowerCase() === user?.email.toLowerCase();
   const emailProblem = emailMissing
     ? "Enter the customer's email."
-    : error?.code === "CustomerNotFound" ? CUSTOMER_NOT_FOUND : ownEmail ? OWN_EMAIL : fieldErrors(error).customerEmail;
+    : error?.code === "CustomerNotFound"
+      ? CUSTOMER_NOT_FOUND
+      : ownEmail
+        ? OWN_EMAIL
+        : fieldErrors(error).customerEmail;
   const reviewing = review && !refused && !emailProblem;
-  const affected = error?.code === "ConfirmationRequired"
-    ? (error.details.affectedBookings as AffectedBooking[] | undefined) ?? []
-    : [];
+  const affected =
+    error?.code === "ConfirmationRequired"
+      ? ((error.details.affectedBookings as AffectedBooking[] | undefined) ?? [])
+      : [];
   const staffName = (id: string) => staffNames[id] ?? "a staff member";
 
   useEffect(() => {
@@ -200,7 +264,9 @@ function Booker({ data, service, range, frame }: BookerProps) {
       return;
     }
     setReview({
-      slot, key: crypto.randomUUID(), email: customerEmail,
+      slot,
+      key: crypto.randomUUID(),
+      email: customerEmail,
       inside: notice && insideNotice(slot.startUtc, business.minNoticeMinutes, Date.now()),
     });
   }
@@ -208,70 +274,114 @@ function Booker({ data, service, range, frame }: BookerProps) {
   function book(confirm: string[]) {
     if (!review) return;
     const request: BookRequest = {
-      key: review.key, serviceId: service.id, staffId: review.slot.staffId, startUtc: review.slot.startUtc,
-      customerEmail: review.email, override: notice, confirm,
+      key: review.key,
+      serviceId: service.id,
+      staffId: review.slot.staffId,
+      startUtc: review.slot.startUtc,
+      customerEmail: review.email,
+      override: notice,
+      confirm,
     };
     void fetcher.submit(request as never, { method: "post", encType: "application/json" });
   }
 
-  const shownStaff = owner ? staffNames : Object.fromEntries(Object.entries(staffNames).filter(([id]) => id === data.staffId));
+  const shownStaff = owner
+    ? staffNames
+    : Object.fromEntries(Object.entries(staffNames).filter(([id]) => id === data.staffId));
   const several = affected.length > 1;
   return (
     <>
       <div className={fieldStyles.field}>
         <label htmlFor="customer-email">Customer email</label>
-        <input id="customer-email" ref={emailInput} type="email" autoComplete="off" value={email}
+        <input
+          id="customer-email"
+          ref={emailInput}
+          type="email"
+          autoComplete="off"
+          value={email}
           onChange={(e) => {
             setEmail(e.target.value);
             setEmailMissing(false);
             if (error) setReview(null); // a new email is a new attempt; the old answer no longer applies
           }}
-          aria-invalid={emailProblem ? true : undefined} aria-describedby={emailProblem ? "customer-email-error" : undefined} />
-        {emailProblem && <p id="customer-email-error" className={fieldStyles.error}>{emailProblem}</p>}
-      </div>
-      {reviewing
-        ? (
-          <section className={panel.panel} aria-labelledby="review-heading">
-            <h2 id="review-heading" tabIndex={-1} ref={reviewHeading}>Review the booking</h2>
-            <p>{service.name} with {staffName(review.slot.staffId)} for {review.email}</p>
-            <p>When: {formatRange(review.slot.startUtc, review.slot.endUtc, business.timeZone)}</p>
-            <p>Duration: {formatDuration(review.slot.startUtc, review.slot.endUtc)}</p>
-            {review.inside && <p>{overrideNote(business.minNoticeMinutes)}</p>}
-            {affected.length > 0
-              ? (
-                <div className={panel.warning}>
-                  <p>
-                    {several
-                      ? `${review.email} already has bookings with ${business.name} that are too close to cancel online. They still stand if you book this one:`
-                      : `${review.email} already has a booking with ${business.name} that is too close to cancel online. It still stands if you book this one:`}
-                  </p>
-                  <ul>
-                    {affected.map((b) => (
-                      <li key={b.bookingId}>{formatRange(b.startUtc, b.endUtc, business.timeZone)} with {staffName(b.staffId)}</li>
-                    ))}
-                  </ul>
-                </div>
-              )
-              : error && <ErrorMessage error={error} />}
-            <div className={panel.actions}>
-              <button type="button" className={panel.primary} disabled={fetcher.state !== "idle"}
-                onClick={() => book(affected.map((b) => b.bookingId))}>
-                {fetcher.state !== "idle" ? "Booking…" : affected.length > 0 ? "Book anyway" : "Book for customer"}
-              </button>
-              <button type="button" className={panel.secondary} onClick={() => setReview(null)}>Choose another time</button>
-            </div>
-          </section>
-        )
-        : frame(
-          <>
-            {refused && review && <Alert><p>{refusalMessage(refused, review.slot, business, staffName(review.slot.staffId))}</p></Alert>}
-            <SlotList slots={range.slots} business={business} myZone={myZone} staffNames={shownStaff} staffFilter={owner} onPick={pick} />
-          </>,
+          aria-invalid={emailProblem ? true : undefined}
+          aria-describedby={emailProblem ? "customer-email-error" : undefined}
+        />
+        {emailProblem && (
+          <p id="customer-email-error" className={fieldStyles.error}>
+            {emailProblem}
+          </p>
         )}
+      </div>
+      {reviewing ? (
+        <section className={panel.panel} aria-labelledby="review-heading">
+          <h2 id="review-heading" tabIndex={-1} ref={reviewHeading}>
+            Review the booking
+          </h2>
+          <p>
+            {service.name} with {staffName(review.slot.staffId)} for {review.email}
+          </p>
+          <p>When: {formatRange(review.slot.startUtc, review.slot.endUtc, business.timeZone)}</p>
+          <p>Duration: {formatDuration(review.slot.startUtc, review.slot.endUtc)}</p>
+          {review.inside && <p>{overrideNote(business.minNoticeMinutes)}</p>}
+          {affected.length > 0 ? (
+            <div className={panel.warning}>
+              <p>
+                {several
+                  ? `${review.email} already has bookings with ${business.name} that are too close to cancel online. They still stand if you book this one:`
+                  : `${review.email} already has a booking with ${business.name} that is too close to cancel online. It still stands if you book this one:`}
+              </p>
+              <ul>
+                {affected.map((b) => (
+                  <li key={b.bookingId}>
+                    {formatRange(b.startUtc, b.endUtc, business.timeZone)} with {staffName(b.staffId)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            error && <ErrorMessage error={error} />
+          )}
+          <div className={panel.actions}>
+            <button
+              type="button"
+              className={panel.primary}
+              disabled={fetcher.state !== "idle"}
+              onClick={() => book(affected.map((b) => b.bookingId))}
+            >
+              {fetcher.state !== "idle" ? "Booking…" : affected.length > 0 ? "Book anyway" : "Book for customer"}
+            </button>
+            <button type="button" className={panel.secondary} onClick={() => setReview(null)}>
+              Choose another time
+            </button>
+          </div>
+        </section>
+      ) : (
+        frame(
+          <>
+            {refused && review && (
+              <Alert>
+                <p>{refusalMessage(refused, review.slot, business, staffName(review.slot.staffId))}</p>
+              </Alert>
+            )}
+            <SlotList
+              slots={range.slots}
+              business={business}
+              myZone={myZone}
+              staffNames={shownStaff}
+              staffFilter={owner}
+              onPick={pick}
+            />
+          </>,
+        )
+      )}
     </>
   );
 }
 
 export const manageBookRoute: RouteObject = {
-  path: "/manage/:businessId/book", loader: bookLoader, action: bookAction, element: <BookPage />,
+  path: "/manage/:businessId/book",
+  loader: bookLoader,
+  action: bookAction,
+  element: <BookPage />,
 };

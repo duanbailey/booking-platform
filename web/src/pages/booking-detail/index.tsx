@@ -9,7 +9,12 @@ import { Page } from "@/shared/ui/Page";
 import panel from "@/shared/ui/Panel.module.css";
 import { Status } from "@/shared/ui/Status";
 import {
-  BookingSummary, insideCancellationWindow, loadBookingWithNames, serviceName, staffName, WindowClosedMessage,
+  BookingSummary,
+  insideCancellationWindow,
+  loadBookingWithNames,
+  serviceName,
+  staffName,
+  WindowClosedMessage,
   type BookingWithNames,
 } from "@/widgets/booking-summary";
 
@@ -27,7 +32,8 @@ type CancelAnswer = { cancelled: true } | { error: ApiError };
 async function cancelAction({ params, request }: ActionFunctionArgs): Promise<CancelAnswer> {
   try {
     await session.authFetch(`/v1/bookings/${encodeURIComponent(params.bookingId ?? "")}/cancel`, {
-      method: "POST", signal: request.signal,
+      method: "POST",
+      signal: request.signal,
     });
     return { cancelled: true };
   } catch (error) {
@@ -51,18 +57,36 @@ function DetailPage() {
     <Page title={serviceName(booking, names)}>
       {cancelled && <Status>Your booking has been cancelled.</Status>}
       {moved && !cancelled && <Status>Your booking has been moved.</Status>}
-      {error?.code === "CancellationWindowPassed" && <Alert><WindowClosedMessage booking={booking} business={business} /></Alert>}
-      {error?.code === "BookingCancelled" && <Alert><p>This booking has already been cancelled.</p></Alert>}
-      {error && !["CancellationWindowPassed", "BookingCancelled"].includes(error.code) && <ErrorMessage error={error} />}
+      {error?.code === "CancellationWindowPassed" && (
+        <Alert>
+          <WindowClosedMessage booking={booking} business={business} />
+        </Alert>
+      )}
+      {error?.code === "BookingCancelled" && (
+        <Alert>
+          <p>This booking has already been cancelled.</p>
+        </Alert>
+      )}
+      {error && !["CancellationWindowPassed", "BookingCancelled"].includes(error.code) && (
+        <ErrorMessage error={error} />
+      )}
       <BookingSummary booking={booking} names={names} myZone={myZone} />
-      {booking.status === "Confirmed" && !changeable && !error && <WindowClosedMessage booking={booking} business={business} />}
+      {booking.status === "Confirmed" && !changeable && !error && (
+        <WindowClosedMessage booking={booking} business={business} />
+      )}
       {changeable && !confirming && (
         <div className={panel.actions}>
-          <button type="button" className={panel.secondary} disabled={fetcher.state !== "idle"}
-            onClick={() => setConfirming(true)}>
+          <button
+            type="button"
+            className={panel.secondary}
+            disabled={fetcher.state !== "idle"}
+            onClick={() => setConfirming(true)}
+          >
             {fetcher.state !== "idle" ? "Cancelling…" : "Cancel"}
           </button>
-          <Link to={`/bookings/${booking.id}/reschedule`} className={panel.secondary}>Reschedule</Link>
+          <Link to={`/bookings/${booking.id}/reschedule`} className={panel.secondary}>
+            Reschedule
+          </Link>
         </div>
       )}
       {changeable && confirming && (
@@ -73,19 +97,32 @@ function DetailPage() {
             {formatRange(booking.startUtc, booking.endUtc, booking.businessTimeZone)}. This can't be undone.
           </p>
           <div className={panel.actions}>
-            <button type="button" className={panel.primary} onClick={() => {
-              setConfirming(false);
-              void fetcher.submit({}, { method: "post" });
-            }}>Cancel booking</button>
-            <button type="button" className={panel.secondary} onClick={() => setConfirming(false)}>Keep booking</button>
+            <button
+              type="button"
+              className={panel.primary}
+              onClick={() => {
+                setConfirming(false);
+                void fetcher.submit({}, { method: "post" });
+              }}
+            >
+              Cancel booking
+            </button>
+            <button type="button" className={panel.secondary} onClick={() => setConfirming(false)}>
+              Keep booking
+            </button>
           </div>
         </section>
       )}
-      <p><Link to="/bookings">All my bookings</Link></p>
+      <p>
+        <Link to="/bookings">All my bookings</Link>
+      </p>
     </Page>
   );
 }
 
 export const bookingDetailRoute: RouteObject = {
-  path: "/bookings/:bookingId", loader: detailLoader, action: cancelAction, element: <DetailPage />,
+  path: "/bookings/:bookingId",
+  loader: detailLoader,
+  action: cancelAction,
+  element: <DetailPage />,
 };

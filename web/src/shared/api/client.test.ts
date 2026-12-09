@@ -33,7 +33,9 @@ describe("apiFetch", () => {
   it("returns undefined for a success without a body, e.g. forgotPassword's 202", async () => {
     mockFetch(new Response(null, { status: 202 }));
 
-    await expect(apiFetch("/v1/auth/forgot-password", { method: "POST", body: { email: "a@b.c" } })).resolves.toBeUndefined();
+    await expect(
+      apiFetch("/v1/auth/forgot-password", { method: "POST", body: { email: "a@b.c" } }),
+    ).resolves.toBeUndefined();
   });
 
   it("sends no body or Content-Type when there is no body, and returns undefined for 204", async () => {
@@ -48,15 +50,22 @@ describe("apiFetch", () => {
 
   it("turns an Error response into ApiError with its status, code, details and correlation ID", async () => {
     mockFetch(
-      json(409, { code: "SlotConflict", message: "The slot is taken.", rule: "R7", details: { staffId: "x" } },
-        { "X-Correlation-Id": "corr-1" }),
+      json(
+        409,
+        { code: "SlotConflict", message: "The slot is taken.", rule: "R7", details: { staffId: "x" } },
+        { "X-Correlation-Id": "corr-1" },
+      ),
     );
 
     const error = await apiFetch("/v1/bookings", { method: "POST", body: {} }).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({
-      status: 409, code: "SlotConflict", message: "The slot is taken.", rule: "R7", details: { staffId: "x" },
+      status: 409,
+      code: "SlotConflict",
+      message: "The slot is taken.",
+      rule: "R7",
+      details: { staffId: "x" },
       correlationId: "corr-1",
     });
   });
@@ -65,8 +74,12 @@ describe("apiFetch", () => {
     [502, "InternalError"], // e.g. the proxy or CloudFront answering with HTML
     [404, "RequestRejected"],
   ])("treats a %i without the Error shape as %s, keeping the correlation ID if any", async (status, code) => {
-    mockFetch(new Response("<html>Bad gateway</html>",
-      { status, headers: { "Content-Type": "text/html", "X-Correlation-Id": "corr-2" } }));
+    mockFetch(
+      new Response("<html>Bad gateway</html>", {
+        status,
+        headers: { "Content-Type": "text/html", "X-Correlation-Id": "corr-2" },
+      }),
+    );
 
     const error = await apiFetch("/v1/me").catch((e: unknown) => e);
 

@@ -50,14 +50,26 @@ export async function availabilityAction({ params, request }: ActionFunctionArgs
   const signal = request.signal;
   try {
     if (sent.intent === "weekly") {
-      await session.authFetch(`${staffPath}/weekly-availability`, { method: "PUT", body: { blocks: sent.blocks, ...confirm }, signal });
+      await session.authFetch(`${staffPath}/weekly-availability`, {
+        method: "PUT",
+        body: { blocks: sent.blocks, ...confirm },
+        signal,
+      });
     } else if (sent.intent === "exception") {
       const body = sent.ranges === null ? { unavailable: true } : { ranges: sent.ranges };
-      await session.authFetch(`${staffPath}/date-exceptions/${encodeURIComponent(sent.date)}`, { method: "PUT", body: { ...body, ...confirm }, signal });
+      await session.authFetch(`${staffPath}/date-exceptions/${encodeURIComponent(sent.date)}`, {
+        method: "PUT",
+        body: { ...body, ...confirm },
+        signal,
+      });
     } else {
       // DELETE has no body, so the confirmation goes in the query (deleteDateException).
-      const query = sent.confirm.length > 0 ? `?confirmAffectedBookingIds=${encodeURIComponent(sent.confirm.join(","))}` : "";
-      await session.authFetch(`${staffPath}/date-exceptions/${encodeURIComponent(sent.date)}${query}`, { method: "DELETE", signal });
+      const query =
+        sent.confirm.length > 0 ? `?confirmAffectedBookingIds=${encodeURIComponent(sent.confirm.join(","))}` : "";
+      await session.authFetch(`${staffPath}/date-exceptions/${encodeURIComponent(sent.date)}${query}`, {
+        method: "DELETE",
+        signal,
+      });
     }
     return { ...sent, done: true };
   } catch (error) {

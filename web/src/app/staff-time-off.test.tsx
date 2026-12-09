@@ -20,8 +20,14 @@ const holiday = { id: "to1", staffId: "s2", startUtc: "2027-01-04T14:00:00Z", en
 const HOLIDAY = "Monday 4 January 2027, 09:00 - Friday 8 January 2027, 17:00 America/New_York (UTC-05:00)";
 const dentist = { id: "to2", staffId: "s2", startUtc: "2026-12-02T15:00:00Z", endUtc: "2026-12-02T17:00:00Z" };
 const sam = {
-  staffId: "s2", businessId: "b1", userId: "u2", name: "Sam Staff", removedAt: null, email: "sam@example.test",
-  invitePending: false, serviceIds: [],
+  staffId: "s2",
+  businessId: "b1",
+  userId: "u2",
+  name: "Sam Staff",
+  removedAt: null,
+  email: "sam@example.test",
+  invitePending: false,
+  serviceIds: [],
 };
 const tuesday9 = { bookingId: "bk1", staffId: "s2", startUtc: "2026-12-01T14:00:00Z", endUtc: "2026-12-01T15:00:00Z" };
 
@@ -36,10 +42,16 @@ function samApi(extra: Parameters<typeof staffApi>[0] = {}, items: unknown[] = [
   return staffApi({ [LIST]: [always(() => page(items))], ...extra });
 }
 
-async function fill(user: UserEvent, values: { fromDate?: string; fromTime?: string; toDate?: string; toTime?: string }) {
+async function fill(
+  user: UserEvent,
+  values: { fromDate?: string; fromTime?: string; toDate?: string; toTime?: string },
+) {
   const form = screen.getByRole("form", { name: "Block time off" });
   const fields: [string, string | undefined][] = [
-    ["From date", values.fromDate], ["From time", values.fromTime], ["To date", values.toDate], ["To time", values.toTime],
+    ["From date", values.fromDate],
+    ["From time", values.fromTime],
+    ["To date", values.toDate],
+    ["To time", values.toTime],
   ];
   for (const [label, value] of fields) {
     if (value) await user.type(within(form).getByLabelText(label), value);
@@ -105,7 +117,10 @@ describe("time off page", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sam Staff's time off" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Sam Staff" })).toHaveAttribute("href", "/business/staff/s2");
-    expect(screen.getByRole("link", { name: "Sam Staff's availability" })).toHaveAttribute("href", "/staff/s2/availability");
+    expect(screen.getByRole("link", { name: "Sam Staff's availability" })).toHaveAttribute(
+      "href",
+      "/staff/s2/availability",
+    );
   });
 
   it("is the not-found page for a colleague's time off", async () => {
@@ -127,7 +142,10 @@ describe("blocking time off", () => {
     await user.click(within(form).getByRole("button", { name: "Block time off" }));
 
     expect(await findStatus()).toHaveTextContent("Time off has been blocked.");
-    expect(api.calls(BLOCK)[0]!.body).toEqual({ startUtc: "2026-12-02T15:00:00.000Z", endUtc: "2026-12-02T17:00:00.000Z" });
+    expect(api.calls(BLOCK)[0]!.body).toEqual({
+      startUtc: "2026-12-02T15:00:00.000Z",
+      endUtc: "2026-12-02T17:00:00.000Z",
+    });
     expect(api.calls(LIST).length).toBeGreaterThan(1);
   });
 
@@ -156,8 +174,9 @@ describe("blocking time off", () => {
     const form = await fill(user, { fromDate: "2027-03-14", fromTime: "02:30", toDate: "2027-03-14", toTime: "05:00" });
     await user.click(within(form).getByRole("button", { name: "Block time off" }));
 
-    expect(within(form).getByLabelText("From time"))
-      .toHaveAccessibleDescription("That time doesn't exist on Sunday 14 March 2027 because the clocks go forward.");
+    expect(within(form).getByLabelText("From time")).toHaveAccessibleDescription(
+      "That time doesn't exist on Sunday 14 March 2027 because the clocks go forward.",
+    );
     expect(api.calls(BLOCK)).toHaveLength(0);
   });
 
@@ -171,7 +190,10 @@ describe("blocking time off", () => {
     await user.click(within(form).getByRole("button", { name: "Block time off" }));
 
     await findStatus();
-    expect(api.calls(BLOCK)[0]!.body).toEqual({ startUtc: "2027-11-07T05:30:00.000Z", endUtc: "2027-11-07T08:00:00.000Z" });
+    expect(api.calls(BLOCK)[0]!.body).toEqual({
+      startUtc: "2027-11-07T05:30:00.000Z",
+      endUtc: "2027-11-07T08:00:00.000Z",
+    });
   });
 
   it("says the end must be after the start, next to To time", async () => {
@@ -199,14 +221,17 @@ describe("blocking time off", () => {
     await user.click(within(form).getByRole("button", { name: "Block time off" }));
 
     const confirm = await screen.findByRole("region", { name: "Blocking this time off cancels these bookings:" });
-    expect(within(confirm).getByRole("listitem"))
-      .toHaveTextContent("Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00)");
+    expect(within(confirm).getByRole("listitem")).toHaveTextContent(
+      "Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00)",
+    );
     expect(confirm).toHaveTextContent("Their customers will be told.");
     await user.click(within(confirm).getByRole("button", { name: "Block time off and cancel 1 booking" }));
 
     expect(await findStatus()).toHaveTextContent("Time off has been blocked.");
     expect(api.calls(BLOCK)[1]!.body).toEqual({
-      startUtc: "2026-12-01T13:00:00.000Z", endUtc: "2026-12-01T17:00:00.000Z", confirm: { affectedBookingIds: ["bk1"] },
+      startUtc: "2026-12-01T13:00:00.000Z",
+      endUtc: "2026-12-01T17:00:00.000Z",
+      confirm: { affectedBookingIds: ["bk1"] },
     });
   });
 
@@ -228,8 +253,10 @@ describe("blocking time off", () => {
   it("R6: shows the new list, saying it changed, when the API answers with a different one", async () => {
     const other = { ...tuesday9, bookingId: "bk2", startUtc: "2026-12-01T15:00:00Z", endUtc: "2026-12-01T16:00:00Z" };
     samApi({
-      [BLOCK]: [apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9] }),
-        apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9, other] })],
+      [BLOCK]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9] }),
+        apiError(409, "ConfirmationRequired", { affectedBookings: [tuesday9, other] }),
+      ],
     });
     renderApp("/staff/s2/time-off");
     const user = userEvent.setup();

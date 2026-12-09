@@ -17,7 +17,9 @@ async function forgotAction({ request }: ActionFunctionArgs): Promise<ForgotAnsw
   const form = await request.formData();
   try {
     await apiFetch("/v1/auth/forgot-password", {
-      method: "POST", body: { email: String(form.get("email") ?? "") }, signal: request.signal,
+      method: "POST",
+      body: { email: String(form.get("email") ?? "") },
+      signal: request.signal,
     });
   } catch (error) {
     if (error instanceof ApiError) return { error };
@@ -38,7 +40,9 @@ function ForgotPasswordPage() {
     return (
       <Page title="Forgot password">
         <Status>If an account exists for that email, a link has been sent.</Status>
-        <p><Link to="/">Back to log in</Link></p>
+        <p>
+          <Link to="/">Back to log in</Link>
+        </p>
       </Page>
     );
   }
@@ -46,16 +50,26 @@ function ForgotPasswordPage() {
     <Page title="Forgot password">
       <p>Enter your email and we'll send you a link to set a new password.</p>
       {error && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
-      {fields.body && <Alert><p>{fields.body}</p></Alert>}
+      {fields.body && (
+        <Alert>
+          <p>{fields.body}</p>
+        </Alert>
+      )}
       <Form method="post" noValidate ref={form} className={styles.form}>
         <TextField label="Email" name="email" type="email" autoComplete="email" required error={fields.email} />
-        <button type="submit" disabled={submitting}>{submitting ? "Sending…" : "Send link"}</button>
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Sending…" : "Send link"}
+        </button>
       </Form>
-      <p><Link to="/">Back to log in</Link></p>
+      <p>
+        <Link to="/">Back to log in</Link>
+      </p>
     </Page>
   );
 }
 
 export const forgotPasswordRoute: RouteObject = {
-  path: "/forgot-password", action: forgotAction, element: <ForgotPasswordPage />,
+  path: "/forgot-password",
+  action: forgotAction,
+  element: <ForgotPasswordPage />,
 };

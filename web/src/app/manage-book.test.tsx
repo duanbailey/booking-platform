@@ -19,7 +19,14 @@ const SAM_SLOTS = `${ALL_SLOTS}&staffId=s2`;
 const BOOK = "POST /v1/bookings";
 const DETAIL = "GET /v1/bookings/bk9";
 
-const detail = { ...haircut, removedAt: null, staff: [{ staffId: "s1", name: "Olive Owner" }, { staffId: "s2", name: "Sam Staff" }] };
+const detail = {
+  ...haircut,
+  removedAt: null,
+  staff: [
+    { staffId: "s1", name: "Olive Owner" },
+    { staffId: "s2", name: "Sam Staff" },
+  ],
+};
 const samSlot = { staffId: "s2", startUtc: "2026-12-01T15:00:00Z", endUtc: "2026-12-01T16:00:00Z" };
 const SAM_TIME = "Tuesday 1 December 2026, 10:00-11:00 America/New_York (UTC-05:00)";
 const oliveSlot = { staffId: "s1", startUtc: "2026-12-02T15:00:00Z", endUtc: "2026-12-02T16:00:00Z" };
@@ -89,11 +96,17 @@ describe("booking for a customer", () => {
     expect(review).not.toHaveTextContent("inside the minimum notice");
     await user.click(within(review).getByRole("button", { name: "Book for customer" }));
 
-    expect(await findStatus())
-      .toHaveTextContent("The booking has been made. A confirmation email is on its way to the customer.");
+    expect(await findStatus()).toHaveTextContent(
+      "The booking has been made. A confirmation email is on its way to the customer.",
+    );
     expect(url()).toBe("/manage/bookings/bk9");
     const call = api.calls(BOOK)[0]!;
-    expect(call.body).toEqual({ serviceId: "svc1", staffId: "s2", startUtc: samSlot.startUtc, customerEmail: "cara@example.test" });
+    expect(call.body).toEqual({
+      serviceId: "svc1",
+      staffId: "s2",
+      startUtc: samSlot.startUtc,
+      customerEmail: "cara@example.test",
+    });
     expect(call.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
   });
 
@@ -113,7 +126,9 @@ describe("booking for a customer", () => {
   });
 
   it("says a staff member doesn't perform a service, without loading slots", async () => {
-    const api = asSam({ [SERVICE]: [always(() => json(200, { ...detail, staff: [{ staffId: "s1", name: "Olive Owner" }] }))] });
+    const api = asSam({
+      [SERVICE]: [always(() => json(200, { ...detail, staff: [{ staffId: "s1", name: "Olive Owner" }] }))],
+    });
     renderApp("/manage/b1/book");
     const user = userEvent.setup();
 
@@ -146,8 +161,11 @@ describe("booking for a customer", () => {
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
     const email = await screen.findByLabelText("Customer email");
-    await vi.waitFor(() => expect(email)
-      .toHaveAccessibleDescription("There's no account with that email. Ask the customer to sign up first."));
+    await vi.waitFor(() =>
+      expect(email).toHaveAccessibleDescription(
+        "There's no account with that email. Ask the customer to sign up first.",
+      ),
+    );
     expect(email).toHaveValue("nobody@example.test");
     await vi.waitFor(() => expect(email).toHaveFocus()); // moved in an effect after the message (flaked in CI, 2026-11-30)
   });
@@ -160,19 +178,26 @@ describe("booking for a customer", () => {
     await pickSamsSlot(user, "Olive@Example.test");
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
-    await vi.waitFor(() => expect(screen.getByLabelText("Customer email"))
-      .toHaveAccessibleDescription("That's your own email. To book for yourself, use your business page."));
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText("Customer email")).toHaveAccessibleDescription(
+        "That's your own email. To book for yourself, use your business page.",
+      ),
+    );
   });
 
   it("shows the API's problem with the email next to it", async () => {
-    asOwner({ [BOOK]: [apiError(400, "ValidationFailed", { fields: { customerEmail: "Must be an email address." } })] });
+    asOwner({
+      [BOOK]: [apiError(400, "ValidationFailed", { fields: { customerEmail: "Must be an email address." } })],
+    });
     renderApp("/manage/b1/book");
     const user = userEvent.setup();
 
     await pickSamsSlot(user, "not-an-email");
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
-    await vi.waitFor(() => expect(screen.getByLabelText("Customer email")).toHaveAccessibleDescription("Must be an email address."));
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText("Customer email")).toHaveAccessibleDescription("Must be an email address."),
+    );
   });
 
   it("shows the API's message in the review for a staff member not assigned to the service", async () => {
@@ -209,12 +234,15 @@ describe("booking for a customer", () => {
     await user.click(screen.getByLabelText("Include times inside the minimum notice (2 hours)"));
     await user.click(screen.getByRole("button", { name: "Show times" }));
     expect(url()).toBe("/manage/b1/book?service=svc1&notice=1");
-    expect(await screen.findByRole("link", { name: "Later" }))
-      .toHaveAttribute("href", "/manage/b1/book?service=svc1&notice=1&from=2026-12-07&to=2026-12-13");
+    expect(await screen.findByRole("link", { name: "Later" })).toHaveAttribute(
+      "href",
+      "/manage/b1/book?service=svc1&notice=1&from=2026-12-07&to=2026-12-13",
+    );
     await user.type(await screen.findByLabelText("Customer email"), "cara@example.test");
     await user.click(await screen.findByRole("button", { name: /^08:00-09:00 with Sam Staff/ }));
-    expect(screen.getByRole("region", { name: "Review the booking" }))
-      .toHaveTextContent("This is inside the minimum notice (2 hours); the override will be recorded.");
+    expect(screen.getByRole("region", { name: "Review the booking" })).toHaveTextContent(
+      "This is inside the minimum notice (2 hours); the override will be recorded.",
+    );
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
     await findStatus();
@@ -229,7 +257,9 @@ describe("booking for a customer", () => {
     await user.type(await screen.findByLabelText("Customer email"), "cara@example.test");
     await user.click(await screen.findByRole("button", { name: /^10:00-11:00 with Sam Staff/ }));
 
-    expect(screen.getByRole("region", { name: "Review the booking" })).not.toHaveTextContent("inside the minimum notice");
+    expect(screen.getByRole("region", { name: "Review the booking" })).not.toHaveTextContent(
+      "inside the minimum notice",
+    );
   });
 
   it("R3: goes back to the slots saying how much notice is needed", async () => {
@@ -240,28 +270,45 @@ describe("booking for a customer", () => {
     await pickSamsSlot(user);
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("That time is too soon to book. Cut & Dry needs at least 2 hours' notice.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "That time is too soon to book. Cut & Dry needs at least 2 hours' notice.",
+    );
     expect(screen.getByRole("button", { name: /^10:00-11:00 with Sam Staff/ })).toBeInTheDocument();
   });
 
   it("R4: warns that the customer's bookings inside the window still stand, and books anyway on request", async () => {
-    const standing = { bookingId: "bk5", staffId: "s1", startUtc: "2026-11-30T19:00:00Z", endUtc: "2026-11-30T20:00:00Z" };
-    const api = asOwner({ [BOOK]: [apiError(409, "ConfirmationRequired", { affectedBookings: [standing] }), json(201, made)] });
+    const standing = {
+      bookingId: "bk5",
+      staffId: "s1",
+      startUtc: "2026-11-30T19:00:00Z",
+      endUtc: "2026-11-30T20:00:00Z",
+    };
+    const api = asOwner({
+      [BOOK]: [apiError(409, "ConfirmationRequired", { affectedBookings: [standing] }), json(201, made)],
+    });
     renderApp("/manage/b1/book");
     const user = userEvent.setup();
     await pickSamsSlot(user);
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
     const review = await screen.findByRole("region", { name: "Review the booking" });
-    expect(await within(review).findByText("cara@example.test already has a booking with Cut & Dry that is too close to "
-      + "cancel online. It still stands if you book this one:")).toBeInTheDocument();
-    expect(within(review).getByRole("listitem"))
-      .toHaveTextContent("Monday 30 November 2026, 14:00-15:00 America/New_York (UTC-05:00) with Olive Owner");
+    expect(
+      await within(review).findByText(
+        "cara@example.test already has a booking with Cut & Dry that is too close to " +
+          "cancel online. It still stands if you book this one:",
+      ),
+    ).toBeInTheDocument();
+    expect(within(review).getByRole("listitem")).toHaveTextContent(
+      "Monday 30 November 2026, 14:00-15:00 America/New_York (UTC-05:00) with Olive Owner",
+    );
     await user.click(within(review).getByRole("button", { name: "Book anyway" }));
 
     await findStatus();
     const [first, second] = api.calls(BOOK);
-    expect(second!.body).toMatchObject({ customerEmail: "cara@example.test", confirm: { affectedBookingIds: ["bk5"] } });
+    expect(second!.body).toMatchObject({
+      customerEmail: "cara@example.test",
+      confirm: { affectedBookingIds: ["bk5"] },
+    });
     expect(second!.headers.get("Idempotency-Key")).toBe(first!.headers.get("Idempotency-Key"));
   });
 
@@ -274,8 +321,12 @@ describe("booking for a customer", () => {
     await pickSamsSlot(user);
     await user.click(screen.getByRole("button", { name: "Book for customer" }));
 
-    expect(await screen.findByText("cara@example.test already has bookings with Cut & Dry that are too close to cancel "
-      + "online. They still stand if you book this one:")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "cara@example.test already has bookings with Cut & Dry that are too close to cancel " +
+          "online. They still stand if you book this one:",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("goes back to the slots on Choose another time", async () => {

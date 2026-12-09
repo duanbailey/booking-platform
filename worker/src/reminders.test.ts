@@ -5,7 +5,14 @@ import { createEventParser } from './events';
 import { processMessage } from './pipeline';
 import { reminderEventId } from './reminders';
 import {
-  bookingWorld, cancelled, created, envelope, rescheduled, NEW_START, SLOT_START, type BookingWorld,
+  bookingWorld,
+  cancelled,
+  created,
+  envelope,
+  rescheduled,
+  NEW_START,
+  SLOT_START,
+  type BookingWorld,
 } from './testing/bookingWorld';
 import { notificationsFor, testPool, workerPool } from './testing/mysql';
 
@@ -27,12 +34,13 @@ describe('reminders (R9)', () => {
   });
 
   const parse = createEventParser();
-  const run = (w: BookingWorld, event: object | string) => processMessage(typeof event === 'string' ? event : JSON.stringify(event), w.deps);
+  const run = (w: BookingWorld, event: object | string) =>
+    processMessage(typeof event === 'string' ? event : JSON.stringify(event), w.deps);
   const name = (w: BookingWorld, type: '24h' | '1h') => `reminder-${w.bookingId}-${type}`;
   const payload = (w: BookingWorld, type: '24h' | '1h') => parse(w.scheduler.schedules.get(name(w, type))!.input);
 
   describe('scheduling on BookingCreated', () => {
-    it('schedules the 24h and 1h reminders, delivering ReminderDue to the booking\'s message group', async () => {
+    it("schedules the 24h and 1h reminders, delivering ReminderDue to the booking's message group", async () => {
       const w = await bookingWorld({ pool, worker });
       const event = created(w);
 
@@ -153,32 +161,58 @@ describe('reminders (R9)', () => {
   });
 
   describe('deleting on BookingCancelled', () => {
-    it.each(['CustomerCancelled', 'BusinessCancelled', 'TimeOff', 'AvailabilityChanged', 'StaffRemoved', 'ServiceRemoved'])(
-      'R9: %s deletes both pending reminders, after the emails', async (reason) => {
-        const w = await bookingWorld({ pool, worker });
-        await run(w, created(w));
-        w.scheduler.calls.length = 0;
+    it.each([
+      'CustomerCancelled',
+      'BusinessCancelled',
+      'TimeOff',
+      'AvailabilityChanged',
+      'StaffRemoved',
+      'ServiceRemoved',
+    ])('R9: %s deletes both pending reminders, after the emails', async (reason) => {
+      const w = await bookingWorld({ pool, worker });
+      await run(w, created(w));
+      w.scheduler.calls.length = 0;
 
-        await run(w, cancelled(w, reason));
+      await run(w, cancelled(w, reason));
 
-        expect(w.scheduler.calls).toEqual([`delete ${name(w, '24h')}`, `delete ${name(w, '1h')}`]);
-        expect(w.scheduler.schedules.size).toBe(0);
-        expect(w.email.sent.map((e) => e.subject.split(': ')[1])).toEqual(['booking confirmed', 'booking cancelled', 'booking cancelled']);
-      });
+      expect(w.scheduler.calls).toEqual([`delete ${name(w, '24h')}`, `delete ${name(w, '1h')}`]);
+      expect(w.scheduler.schedules.size).toBe(0);
+      expect(w.email.sent.map((e) => e.subject.split(': ')[1])).toEqual([
+        'booking confirmed',
+        'booking cancelled',
+        'booking cancelled',
+      ]);
+    });
   });
 
   it('BookingLocalTimeChanged and RebookedInsideWindow leave reminders alone', async () => {
     const w = await bookingWorld({ pool, worker });
     const slot = { staffId: w.sam, startUtc: SLOT_START, endUtc: '2026-11-23T20:00:00Z' };
 
-    await run(w, envelope('BookingLocalTimeChanged', {
-      bookingId: w.bookingId, businessId: w.businessId, customerId: w.customer, slot,
-      oldTimeZone: 'America/New_York', newTimeZone: 'America/Chicago', timeZoneChangeId: randomUUID(),
-    }));
-    await run(w, envelope('RebookedInsideWindow', {
-      businessId: w.businessId, businessTimeZone: 'America/New_York', customerId: w.customer,
-      originalBookingId: w.bookingId, originalSlot: slot, newBookingId: w.bookingId, newSlot: slot,
-    }));
+    await run(
+      w,
+      envelope('BookingLocalTimeChanged', {
+        bookingId: w.bookingId,
+        businessId: w.businessId,
+        customerId: w.customer,
+        slot,
+        oldTimeZone: 'America/New_York',
+        newTimeZone: 'America/Chicago',
+        timeZoneChangeId: randomUUID(),
+      }),
+    );
+    await run(
+      w,
+      envelope('RebookedInsideWindow', {
+        businessId: w.businessId,
+        businessTimeZone: 'America/New_York',
+        customerId: w.customer,
+        originalBookingId: w.bookingId,
+        originalSlot: slot,
+        newBookingId: w.bookingId,
+        newSlot: slot,
+      }),
+    );
 
     expect(w.scheduler.calls).toEqual([]);
   });
@@ -201,22 +235,24 @@ describe('reminders (R9)', () => {
       expect(mails).toHaveLength(2); // the confirmation, then the reminder
       const reminder = mails[1];
       expect(reminder.subject).toBe('Bookly: reminder: Haircut at Cut & Dry on Monday 23 November 2026, 14:00');
-      expect(reminder.text).toBe([
-        'Hello Ann Customer,',
-        '',
-        'This is a reminder of your booking in 24 hours.',
-        '',
-        'Service: Haircut',
-        'Business: Cut & Dry',
-        'With: Sam Staff',
-        'When: Monday 23 November 2026, 14:00-15:00 America/New_York (UTC-05:00)',
-        'Your time: Monday 23 November 2026, 19:00-20:00 Europe/London (UTC+00:00)',
-        'Duration: 1 hour',
-        '',
-        '-- ',
-        'Sent by Bookly',
-        '',
-      ].join('\n'));
+      expect(reminder.text).toBe(
+        [
+          'Hello Ann Customer,',
+          '',
+          'This is a reminder of your booking in 24 hours.',
+          '',
+          'Service: Haircut',
+          'Business: Cut & Dry',
+          'With: Sam Staff',
+          'When: Monday 23 November 2026, 14:00-15:00 America/New_York (UTC-05:00)',
+          'Your time: Monday 23 November 2026, 19:00-20:00 Europe/London (UTC+00:00)',
+          'Duration: 1 hour',
+          '',
+          '-- ',
+          'Sent by Bookly',
+          '',
+        ].join('\n'),
+      );
       const rows = await notificationsFor(pool, JSON.parse(body).eventId);
       expect(rows.map((r) => [r.recipient_user_id, r.kind, r.status])).toEqual([[w.customer, 'Reminder24h', 'Sent']]);
     });
@@ -245,7 +281,7 @@ describe('reminders (R9)', () => {
       expect(w.email.sent).toHaveLength(2);
     });
 
-    it('uses the names and the business\'s time zone current when it is sent', async () => {
+    it("uses the names and the business's time zone current when it is sent", async () => {
       const w = await bookingWorld({ pool, worker });
       const body = await scheduled(w, '24h');
       await pool.query('UPDATE businesses SET time_zone = ? WHERE id = ?', ['America/Chicago', w.businessId]);
@@ -254,7 +290,9 @@ describe('reminders (R9)', () => {
 
       await run(w, body);
 
-      expect(w.email.sent[1].text).toContain('With: Kim Staff\nWhen: Monday 23 November 2026, 13:00-14:00 America/Chicago (UTC-06:00)');
+      expect(w.email.sent[1].text).toContain(
+        'With: Kim Staff\nWhen: Monday 23 November 2026, 13:00-14:00 America/Chicago (UTC-06:00)',
+      );
     });
 
     describe('stale reminders are dropped without an email', () => {
@@ -262,9 +300,15 @@ describe('reminders (R9)', () => {
         await run(w, body);
         expect(w.email.sent).toHaveLength(1); // only the confirmation
         expect(await notificationsFor(pool, JSON.parse(body).eventId)).toHaveLength(0);
-        expect(w.log.entries).toContainEqual(expect.objectContaining({
-          level: 'info', message: 'Stale reminder dropped', reason, bookingId: w.bookingId, eventId: JSON.parse(body).eventId,
-        }));
+        expect(w.log.entries).toContainEqual(
+          expect.objectContaining({
+            level: 'info',
+            message: 'Stale reminder dropped',
+            reason,
+            bookingId: w.bookingId,
+            eventId: JSON.parse(body).eventId,
+          }),
+        );
       }
 
       it('when the booking was cancelled', async () => {
@@ -272,7 +316,9 @@ describe('reminders (R9)', () => {
         const body = await scheduled(w, '24h');
         await pool.query(
           `UPDATE bookings SET status = 'Cancelled', cancelled_at = UTC_TIMESTAMP(6), cancelled_by = customer_id,
-             cancellation_reason = 'CustomerCancelled' WHERE id = ?`, [w.bookingId]);
+             cancellation_reason = 'CustomerCancelled' WHERE id = ?`,
+          [w.bookingId],
+        );
         w.clock.now = new Date('2026-11-22T19:00:00Z');
 
         await expectDropped(w, body, 'NotConfirmed');
@@ -285,7 +331,8 @@ describe('reminders (R9)', () => {
         const newEnd = new Date(newStart.getTime() + 3600_000);
         await pool.query(
           'UPDATE bookings SET start_utc = ?, end_utc = ?, blocked_start_utc = ?, blocked_end_utc = ? WHERE id = ?',
-          [newStart, newEnd, newStart, newEnd, w.bookingId]);
+          [newStart, newEnd, newStart, newEnd, w.bookingId],
+        );
         w.clock.now = new Date('2026-11-22T19:00:00Z');
 
         await expectDropped(w, body, 'StartChanged');
@@ -302,7 +349,11 @@ describe('reminders (R9)', () => {
 
     it('fails the message if the booking does not exist', async () => {
       const w = await bookingWorld({ pool, worker });
-      const event = envelope('ReminderDue', { bookingId: randomUUID(), reminder: '24h', scheduledForStartUtc: '2026-11-23T19:00:00.000Z' });
+      const event = envelope('ReminderDue', {
+        bookingId: randomUUID(),
+        reminder: '24h',
+        scheduledForStartUtc: '2026-11-23T19:00:00.000Z',
+      });
 
       await expect(run(w, event)).rejects.toBeInstanceOf(MissingRecordError);
       expect(w.email.sent).toHaveLength(0);

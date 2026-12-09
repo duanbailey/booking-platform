@@ -9,7 +9,11 @@ const committed = "src/shared/api/schema.d.ts";
 const dir = mkdtempSync(join(tmpdir(), "api-types-"));
 const fresh = join(dir, "schema.d.ts");
 try {
-  execFileSync(process.execPath, ["node_modules/openapi-typescript/bin/cli.js", "../specs/04-api.openapi.yaml", "-o", fresh], { stdio: "pipe" });
+  execFileSync(
+    process.execPath,
+    ["node_modules/openapi-typescript/bin/cli.js", "../specs/04-api.openapi.yaml", "-o", fresh],
+    { stdio: "pipe" },
+  );
   const normalise = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
   if (normalise(fresh) !== normalise(committed)) {
     console.error(`${committed} is out of date with specs/04-api.openapi.yaml. Run: npm run generate:api`);

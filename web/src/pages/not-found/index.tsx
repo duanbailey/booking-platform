@@ -8,7 +8,9 @@ function NotFoundPage() {
   return (
     <Page title="Page not found">
       <p>We couldn't find what you were looking for.</p>
-      <p><Link to="/">Go to the home page</Link></p>
+      <p>
+        <Link to="/">Go to the home page</Link>
+      </p>
     </Page>
   );
 }

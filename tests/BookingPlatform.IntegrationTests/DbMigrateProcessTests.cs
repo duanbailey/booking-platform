@@ -42,7 +42,10 @@ public class DbMigrateProcessTests : IAsyncLifetime
 
     private Sql As(string user, string password) => new(new MySqlConnectionStringBuilder(TestDatabase.ServerConnectionString)
     {
-        Database = _database, UserID = user, Password = password, Pooling = false,
+        Database = _database,
+        UserID = user,
+        Password = password,
+        Pooling = false,
     }.ConnectionString);
 
     private Sql Master => new(MasterConnection);

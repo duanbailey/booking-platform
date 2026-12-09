@@ -24,7 +24,10 @@ async function homeLoader({ request }: LoaderFunctionArgs): Promise<HomeData> {
   await session.start();
   const user = session.getState().user;
   const signal = request.signal;
-  const [businesses, staffBusinessNames] = await Promise.all([customerBusinesses(user, signal), staffBusinesses(user, signal)]);
+  const [businesses, staffBusinessNames] = await Promise.all([
+    customerBusinesses(user, signal),
+    staffBusinesses(user, signal),
+  ]);
   return { businesses, staffBusinessNames };
 }
 
@@ -32,15 +35,21 @@ async function homeLoader({ request }: LoaderFunctionArgs): Promise<HomeData> {
 async function staffBusinesses(user: Me | null, signal: AbortSignal): Promise<Record<string, string>> {
   const ids = [...new Set(user?.staff.map((s) => s.businessId) ?? [])];
   if (ids.length < 2) return {};
-  const found = await Promise.all(ids.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal })));
+  const found = await Promise.all(
+    ids.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal })),
+  );
   return Object.fromEntries(found.map((b) => [b.id, b.name]));
 }
 
 async function customerBusinesses(user: Me | null, signal: AbortSignal): Promise<Business[]> {
   if (!user || !rolesOf(user).customer) return [];
-  const bookings = await allPages((cursor) => session.authFetch<ListPage<Booking>>(`/v1/me/bookings${pageQuery(cursor)}`, { signal }));
+  const bookings = await allPages((cursor) =>
+    session.authFetch<ListPage<Booking>>(`/v1/me/bookings${pageQuery(cursor)}`, { signal }),
+  );
   const ids = [...new Set(bookings.map((b) => b.businessId))];
-  const businesses = await Promise.all(ids.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal })));
+  const businesses = await Promise.all(
+    ids.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal })),
+  );
   return businesses.sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -55,8 +64,12 @@ const sections: { role: keyof Roles; heading: string; text: string }[] = [
 function AdminLinks() {
   return (
     <ul>
-      <li><Link to="/admin/owners">Owners</Link></li>
-      <li><Link to="/admin/owners/new">Add an owner</Link></li>
+      <li>
+        <Link to="/admin/owners">Owners</Link>
+      </li>
+      <li>
+        <Link to="/admin/owners/new">Add an owner</Link>
+      </li>
     </ul>
   );
 }
@@ -65,13 +78,27 @@ function AdminLinks() {
 function OwnerLinks({ businessId }: { businessId: string }) {
   return (
     <ul>
-      <li><Link to={`/b/${businessId}`}>Your business page</Link></li>
-      <li><Link to="/business">Business settings</Link></li>
-      <li><Link to="/business/time-zone">Time zone</Link></li>
-      <li><Link to="/business/services">Services</Link></li>
-      <li><Link to="/business/staff">Staff</Link></li>
-      <li><Link to={`/manage/${businessId}/bookings`}>All bookings</Link></li>
-      <li><Link to={`/manage/${businessId}/book`}>Book for a customer</Link></li>
+      <li>
+        <Link to={`/b/${businessId}`}>Your business page</Link>
+      </li>
+      <li>
+        <Link to="/business">Business settings</Link>
+      </li>
+      <li>
+        <Link to="/business/time-zone">Time zone</Link>
+      </li>
+      <li>
+        <Link to="/business/services">Services</Link>
+      </li>
+      <li>
+        <Link to="/business/staff">Staff</Link>
+      </li>
+      <li>
+        <Link to={`/manage/${businessId}/bookings`}>All bookings</Link>
+      </li>
+      <li>
+        <Link to={`/manage/${businessId}/book`}>Book for a customer</Link>
+      </li>
     </ul>
   );
 }
@@ -83,10 +110,18 @@ function StaffLinks({ staff, names }: { staff: Me["staff"]; names: Record<string
       {staff.flatMap((s) => {
         const at = names[s.businessId] ? ` at ${names[s.businessId]}` : "";
         return [
-          <li key={`${s.staffId}-bookings`}><Link to={`/manage/${s.businessId}/bookings`}>Your bookings{at}</Link></li>,
-          <li key={`${s.staffId}-book`}><Link to={`/manage/${s.businessId}/book`}>Book for a customer{at}</Link></li>,
-          <li key={`${s.staffId}-availability`}><Link to={`/staff/${s.staffId}/availability`}>Your availability{at}</Link></li>,
-          <li key={`${s.staffId}-time-off`}><Link to={`/staff/${s.staffId}/time-off`}>Your time off{at}</Link></li>,
+          <li key={`${s.staffId}-bookings`}>
+            <Link to={`/manage/${s.businessId}/bookings`}>Your bookings{at}</Link>
+          </li>,
+          <li key={`${s.staffId}-book`}>
+            <Link to={`/manage/${s.businessId}/book`}>Book for a customer{at}</Link>
+          </li>,
+          <li key={`${s.staffId}-availability`}>
+            <Link to={`/staff/${s.staffId}/availability`}>Your availability{at}</Link>
+          </li>,
+          <li key={`${s.staffId}-time-off`}>
+            <Link to={`/staff/${s.staffId}/time-off`}>Your time off{at}</Link>
+          </li>,
         ];
       })}
     </ul>
@@ -96,12 +131,18 @@ function StaffLinks({ staff, names }: { staff: Me["staff"]; names: Record<string
 function CustomerLinks({ businesses }: { businesses: Business[] }) {
   return (
     <>
-      <p><Link to="/bookings">My bookings</Link></p>
+      <p>
+        <Link to="/bookings">My bookings</Link>
+      </p>
       {businesses.length > 0 && (
         <>
           <p>Businesses you've booked with:</p>
           <ul>
-            {businesses.map((b) => <li key={b.id}><Link to={`/b/${b.id}`}>{b.name}</Link></li>)}
+            {businesses.map((b) => (
+              <li key={b.id}>
+                <Link to={`/b/${b.id}`}>{b.name}</Link>
+              </li>
+            ))}
           </ul>
         </>
       )}
@@ -122,13 +163,15 @@ function HomePage() {
   };
   return (
     <Page title="Home">
-      {sections.filter((s) => roles[s.role]).map((s) => (
-        <section key={s.role} aria-labelledby={`home-${s.role}`}>
-          <h2 id={`home-${s.role}`}>{s.heading}</h2>
-          <p>{s.text}</p>
-          {extra[s.role]}
-        </section>
-      ))}
+      {sections
+        .filter((s) => roles[s.role])
+        .map((s) => (
+          <section key={s.role} aria-labelledby={`home-${s.role}`}>
+            <h2 id={`home-${s.role}`}>{s.heading}</h2>
+            <p>{s.text}</p>
+            {extra[s.role]}
+          </section>
+        ))}
     </Page>
   );
 }

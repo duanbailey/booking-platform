@@ -26,10 +26,21 @@ export async function createDependencies(
 ): Promise<PipelineDeps & { close(): Promise<void> }> {
   const config = loadConfig(env);
   const { host, port, user, database } = config.database;
-  const pool = createPool({ host, port, user, database, password: await databasePassword(config, clients.secrets), timezone: 'Z', connectionLimit: 2 });
+  const pool = createPool({
+    host,
+    port,
+    user,
+    database,
+    password: await databasePassword(config, clients.secrets),
+    timezone: 'Z',
+    connectionLimit: 2,
+  });
   return {
     parse: createEventParser(),
-    handlers: createHandlers(pool, { scheduler: new EventBridgeReminderScheduler(clients.scheduler, config.reminders), app: config.app }),
+    handlers: createHandlers(pool, {
+      scheduler: new EventBridgeReminderScheduler(clients.scheduler, config.reminders),
+      app: config.app,
+    }),
     notifications: new NotificationStore(pool),
     contacts: new ContactDirectory(pool),
     email: new SesEmailSender(clients.ses, config.emailFrom),

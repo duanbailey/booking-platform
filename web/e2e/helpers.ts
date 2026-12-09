@@ -20,7 +20,9 @@ export async function logIn(page: Page, role: Role): Promise<void> {
 
 /** The business's local date (America/New_York), `days` from today, as YYYY-MM-DD. */
 export function localDate(days: number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(Date.now() + days * 86_400_000));
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(
+    new Date(Date.now() + days * 86_400_000),
+  );
 }
 
 /** Waits until a screen has loaded: its heading is shown and nothing is still loading. */
@@ -31,8 +33,12 @@ export async function loaded(page: Page): Promise<void> {
 
 /** No WCAG 2.2 A or AA violations axe can find (specs/07-nfr.md). */
 export async function expectNoAxeViolations(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const found = results.violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => n.target.join(" ")).join("\n  ")}`);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  const found = results.violations.map(
+    (v) => `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => n.target.join(" ")).join("\n  ")}`,
+  );
   expect(found, found.join("\n")).toEqual([]);
 }
 
@@ -60,12 +66,18 @@ export async function expectKeyboardReachable(page: Page): Promise<void> {
     document.addEventListener("focusin", (event) => {
       const el = event.target as HTMLElement;
       if (walk.ended) return;
-      if (el.hasAttribute("data-e2e-reached")) { walk.ended = true; return; }
+      if (el.hasAttribute("data-e2e-reached")) {
+        walk.ended = true;
+        return;
+      }
       el.setAttribute("data-e2e-reached", "");
       const style = getComputedStyle(el);
       const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
       const label = el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "";
-      walk.stops.push({ name: `${el.tagName.toLowerCase()} "${label.slice(0, 40)}"`, focusVisible: outline || style.boxShadow !== "none" });
+      walk.stops.push({
+        name: `${el.tagName.toLowerCase()} "${label.slice(0, 40)}"`,
+        focusVisible: outline || style.boxShadow !== "none",
+      });
     });
     document.addEventListener("focusout", (event) => {
       if ((event as FocusEvent).relatedTarget === null && walk.stops.length > 0) walk.ended = true;
@@ -77,21 +89,43 @@ export async function expectKeyboardReachable(page: Page): Promise<void> {
     // Nothing focusable at all: focus never arrives, so ten Tabs leave it on the body.
     ended = await page.evaluate(() => {
       const walk = (window as unknown as { e2eWalk: { ended: boolean; stops: unknown[] } }).e2eWalk;
-      return walk.ended || (walk.stops.length === 0 && (document.activeElement === document.body || document.activeElement === null));
+      return (
+        walk.ended ||
+        (walk.stops.length === 0 && (document.activeElement === document.body || document.activeElement === null))
+      );
     });
   }
   const stops = await page.evaluate(() => (window as unknown as { e2eWalk: { stops: Stop[] } }).e2eWalk.stops);
-  if (!ended) throw new Error(`Focus never left the page or came back after 600 Tabs: ${stops.slice(-5).map((s) => s.name).join(", ")}`);
+  if (!ended)
+    throw new Error(
+      `Focus never left the page or came back after 600 Tabs: ${stops
+        .slice(-5)
+        .map((s) => s.name)
+        .join(", ")}`,
+    );
   const unreached = await page.evaluate((skipLinks) => {
-    const selector = (skipLinks ? "" : "a[href], ") + 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), '
-      + 'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    return [...document.querySelectorAll<HTMLElement>(selector)]
-      .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden")
-      // Radio groups take one Tab stop: a group counts as reached when any of its radios was.
-      .filter((el) => !(el instanceof HTMLInputElement && el.type === "radio"
-        && document.querySelector(`input[type="radio"][name="${el.name}"][data-e2e-reached]`)))
-      .filter((el) => !el.hasAttribute("data-e2e-reached"))
-      .map((el) => `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`);
+    const selector =
+      (skipLinks ? "" : "a[href], ") +
+      'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
+      'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    return (
+      [...document.querySelectorAll<HTMLElement>(selector)]
+        .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden")
+        // Radio groups take one Tab stop: a group counts as reached when any of its radios was.
+        .filter(
+          (el) =>
+            !(
+              el instanceof HTMLInputElement &&
+              el.type === "radio" &&
+              document.querySelector(`input[type="radio"][name="${el.name}"][data-e2e-reached]`)
+            ),
+        )
+        .filter((el) => !el.hasAttribute("data-e2e-reached"))
+        .map(
+          (el) =>
+            `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`,
+        )
+    );
   }, webkit);
   expect(unreached, `Not reached by Tab (${unreached.length}): ${unreached.slice(0, 10).join(", ")}`).toEqual([]);
   const invisible = stops.filter((s) => !s.focusVisible).map((s) => s.name);

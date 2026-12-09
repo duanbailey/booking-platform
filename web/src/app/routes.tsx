@@ -48,18 +48,37 @@ export const routes: RouteObject[] = [
     acceptInviteRoute,
     resetPasswordRoute,
     // Logged-in users (T34).
-    { loader: requireUser, element: <UserLayout />, children: [
-        homeRoute, profileRoute, changePasswordRoute, businessRoute, serviceSlotsRoute, myBookingsRoute,
-        bookingDetailRoute, rescheduleRoute,
+    {
+      loader: requireUser,
+      element: <UserLayout />,
+      children: [
+        homeRoute,
+        profileRoute,
+        changePasswordRoute,
+        businessRoute,
+        serviceSlotsRoute,
+        myBookingsRoute,
+        bookingDetailRoute,
+        rescheduleRoute,
         // The owner's screens (T38, T39).
-        businessSettingsRoute, timeZoneRoute, ownerServicesRoute, newServiceRoute, editServiceRoute,
-        ownerStaffRoute, staffMemberRoute,
+        businessSettingsRoute,
+        timeZoneRoute,
+        ownerServicesRoute,
+        newServiceRoute,
+        editServiceRoute,
+        ownerStaffRoute,
+        staffMemberRoute,
         // Staff for themselves, the owner for any member (T40).
-        staffAvailabilityRoute, staffTimeOffRoute,
+        staffAvailabilityRoute,
+        staffTimeOffRoute,
         // Bookings for staff (their own) and the owner (all) (T41).
-        manageBookingsRoute, manageBookRoute, manageBookingRoute, manageRescheduleRoute,
+        manageBookingsRoute,
+        manageBookRoute,
+        manageBookingRoute,
+        manageRescheduleRoute,
         // The admin's screens (T42).
-        adminOwnersRoute, newOwnerRoute,
+        adminOwnersRoute,
+        newOwnerRoute,
       ],
     },
   ]),

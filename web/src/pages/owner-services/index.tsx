@@ -13,7 +13,10 @@ import styles from "./OwnerServices.module.css";
 async function servicesLoader({ request }: LoaderFunctionArgs): Promise<Service[]> {
   const id = await ownedBusinessId();
   return allPages((cursor) =>
-    session.authFetch<ListPage<Service>>(`/v1/businesses/${encodeURIComponent(id)}/services${pageQuery(cursor)}`, { signal: request.signal }));
+    session.authFetch<ListPage<Service>>(`/v1/businesses/${encodeURIComponent(id)}/services${pageQuery(cursor)}`, {
+      signal: request.signal,
+    }),
+  );
 }
 
 function ServicesPage() {
@@ -22,25 +25,39 @@ function ServicesPage() {
   return (
     <Page title="Services">
       {message && <Status>{message}</Status>}
-      <p><Link to="/business/services/new" className={panel.primary}>Add a service</Link></p>
-      {services.length === 0
-        ? <p>No services yet. Add one so customers can book.</p>
-        : (
-          <ul className={styles.list}>
-            {services.map((s) => (
-              <li key={s.id}>
-                <h2>{s.name}</h2>
-                {s.description && <p>{s.description}</p>}
-                <p>Duration: {formatMinutes(s.durationMinutes)}</p>
-                <p>Buffers: {formatMinutes(s.bufferBeforeMinutes)} before, {formatMinutes(s.bufferAfterMinutes)} after</p>
-                <p>Price: {s.price}</p>
-                <p><Link to={`/business/services/${s.id}`} aria-label={`Edit ${s.name}`}>Edit</Link></p>
-              </li>
-            ))}
-          </ul>
-        )}
+      <p>
+        <Link to="/business/services/new" className={panel.primary}>
+          Add a service
+        </Link>
+      </p>
+      {services.length === 0 ? (
+        <p>No services yet. Add one so customers can book.</p>
+      ) : (
+        <ul className={styles.list}>
+          {services.map((s) => (
+            <li key={s.id}>
+              <h2>{s.name}</h2>
+              {s.description && <p>{s.description}</p>}
+              <p>Duration: {formatMinutes(s.durationMinutes)}</p>
+              <p>
+                Buffers: {formatMinutes(s.bufferBeforeMinutes)} before, {formatMinutes(s.bufferAfterMinutes)} after
+              </p>
+              <p>Price: {s.price}</p>
+              <p>
+                <Link to={`/business/services/${s.id}`} aria-label={`Edit ${s.name}`}>
+                  Edit
+                </Link>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
     </Page>
   );
 }
 
-export const ownerServicesRoute: RouteObject = { path: "/business/services", loader: servicesLoader, element: <ServicesPage /> };
+export const ownerServicesRoute: RouteObject = {
+  path: "/business/services",
+  loader: servicesLoader,
+  element: <ServicesPage />,
+};

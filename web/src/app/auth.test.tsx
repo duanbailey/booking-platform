@@ -166,7 +166,10 @@ describe("sign up", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Customer" })).toBeInTheDocument();
     expect(url()).toBe("/home");
     expect(api.calls(REGISTER)[0]!.body).toEqual({
-      name: "Cara Customer", email: "cara@example.test", password: "cara password 1", timeZone: "Europe/London",
+      name: "Cara Customer",
+      email: "cara@example.test",
+      password: "cara password 1",
+      timeZone: "Europe/London",
     });
   });
 

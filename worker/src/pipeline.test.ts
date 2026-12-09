@@ -26,7 +26,10 @@ describe('pipeline', () => {
   async function setup(handlers?: Map<string, EventHandler>) {
     const email = new FakeEmailSender();
     const log = new CapturingLogger();
-    const user = await insertUser(pool, { name: 'Ann Example', email: `ann-${Date.now()}-${Math.random()}@example.test` });
+    const user = await insertUser(pool, {
+      name: 'Ann Example',
+      email: `ann-${Date.now()}-${Math.random()}@example.test`,
+    });
     const other = await insertUser(pool, { name: 'Bo Other' });
     const testHandler: EventHandler = async (ctx) => {
       for (const recipient of [ctx.event.data.userId as string, other]) {
@@ -113,7 +116,12 @@ describe('pipeline', () => {
 
   it('contact details are read when sending, not taken from the event', async () => {
     const { deps, email, user } = await setup();
-    await pool.query('UPDATE users SET email = ?, name = ?, time_zone = ? WHERE id = ?', ['new@example.test', 'Ann Renamed', 'Asia/Tokyo', user]);
+    await pool.query('UPDATE users SET email = ?, name = ?, time_zone = ? WHERE id = ?', [
+      'new@example.test',
+      'Ann Renamed',
+      'Asia/Tokyo',
+      user,
+    ]);
 
     await processMessage(JSON.stringify(passwordChanged({ userId: user })), deps);
 
@@ -150,7 +158,10 @@ describe('pipeline', () => {
       claim: (...args) => store.claim(...args),
       markFailed: (...args) => store.markFailed(...args),
       markSent: async (...args) => {
-        if (failNext) { failNext = false; throw new Error('Connection lost'); }
+        if (failNext) {
+          failNext = false;
+          throw new Error('Connection lost');
+        }
         return store.markSent(...args);
       },
     };
@@ -173,7 +184,8 @@ describe('pipeline', () => {
 
     const [rows] = await pool.query<RowDataPacket[]>(
       'SELECT TIMESTAMPDIFF(SECOND, created_at, UTC_TIMESTAMP(6)) AS created, TIMESTAMPDIFF(SECOND, sent_at, UTC_TIMESTAMP(6)) AS sent FROM notifications WHERE event_id = ?',
-      [event.eventId]);
+      [event.eventId],
+    );
     for (const row of rows) {
       expect(Math.abs(row.created)).toBeLessThan(60);
       expect(Math.abs(row.sent)).toBeLessThan(60);

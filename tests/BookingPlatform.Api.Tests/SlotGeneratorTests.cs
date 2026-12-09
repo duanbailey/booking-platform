@@ -37,13 +37,20 @@ public class SlotGeneratorTests
 
     private static AvailabilityRule Weekly(DayOfWeek day, string start, string end) => new()
     {
-        Id = Guid.NewGuid(), StaffId = StaffA, DayOfWeek = day, StartLocal = TimeOnly.Parse(start), EndLocal = TimeOnly.Parse(end),
+        Id = Guid.NewGuid(),
+        StaffId = StaffA,
+        DayOfWeek = day,
+        StartLocal = TimeOnly.Parse(start),
+        EndLocal = TimeOnly.Parse(end),
     };
 
     private static AvailabilityException Exception(DateOnly date, string? start, string? end) => new()
     {
-        Id = Guid.NewGuid(), StaffId = StaffA, Date = date,
-        StartLocal = start is null ? null : TimeOnly.Parse(start), EndLocal = end is null ? null : TimeOnly.Parse(end),
+        Id = Guid.NewGuid(),
+        StaffId = StaffA,
+        Date = date,
+        StartLocal = start is null ? null : TimeOnly.Parse(start),
+        EndLocal = end is null ? null : TimeOnly.Parse(end),
     };
 
     private static StaffSchedule Schedule(

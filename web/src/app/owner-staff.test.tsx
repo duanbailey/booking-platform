@@ -21,8 +21,14 @@ const RESEND_SAM = "POST /v1/users/u2/resend-invite";
 
 const beard = { ...haircut, id: "svc2", name: "Beard trim" };
 const sam = {
-  staffId: "s2", businessId: "b1", userId: "u2", name: "Sam Staff", removedAt: null, email: "sam@example.test",
-  invitePending: true, serviceIds: ["svc1"],
+  staffId: "s2",
+  businessId: "b1",
+  userId: "u2",
+  name: "Sam Staff",
+  removedAt: null,
+  email: "sam@example.test",
+  invitePending: true,
+  serviceIds: ["svc1"],
 };
 const affected = (id: string, startUtc: string, endUtc: string) => ({ bookingId: id, staffId: "s2", startUtc, endUtc });
 
@@ -44,7 +50,10 @@ function samApi(extra: Parameters<typeof ownerApi>[0] = {}, details: Record<stri
 
 /** How many times "METHOD /path" was fetched. */
 const fetchCount = (key: string) =>
-  vi.mocked(fetch).mock.calls.filter(([url, init]) => `${(init as RequestInit | undefined)?.method ?? "GET"} ${String(url)}` === key).length;
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([url, init]) => `${(init as RequestInit | undefined)?.method ?? "GET"} ${String(url)}` === key)
+    .length;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -72,29 +81,42 @@ describe("staff list", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Staff" })).toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Staff members" });
-    const links = within(list).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")]);
-    expect(links).toEqual([["Olive Owner", "/business/staff/s1"], ["Sam Staff", "/business/staff/s2"]]);
+    const links = within(list)
+      .getAllByRole("link")
+      .map((l) => [l.textContent, l.getAttribute("href")]);
+    expect(links).toEqual([
+      ["Olive Owner", "/business/staff/s1"],
+      ["Sam Staff", "/business/staff/s2"],
+    ]);
   });
 
   it("says when there are no staff yet", async () => {
     ownerApi({ [KEYS.STAFF]: [always(() => page([]))] });
     renderApp("/business/staff");
 
-    expect(await screen.findByText("No staff yet. Add someone, or yourself, so customers can book.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No staff yet. Add someone, or yourself, so customers can book."),
+    ).toBeInTheDocument();
   });
 
   it("adds a staff member and opens their page to choose services", async () => {
     const ann = { staffId: "s3", businessId: "b1", userId: "u3", name: "Ann Account", removedAt: null };
     const api = ownerApi({
       [ADD]: [json(201, ann)],
-      "GET /v1/staff/s3": [always(() => json(200, { ...ann, email: "ann@example.test", invitePending: false, serviceIds: [] }))],
+      "GET /v1/staff/s3": [
+        always(() => json(200, { ...ann, email: "ann@example.test", invitePending: false, serviceIds: [] })),
+      ],
       [SERVICES]: [always(() => page([haircut]))],
     });
     const { url } = renderApp("/business/staff");
     const user = userEvent.setup();
 
-    expect(await screen.findByText("Adding someone you removed before brings back their services and hours.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription("If they already have an account, their own name is kept.");
+    expect(
+      await screen.findByText("Adding someone you removed before brings back their services and hours."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
+      "If they already have an account, their own name is kept.",
+    );
     await user.type(screen.getByLabelText("Name"), "Ann Typed");
     await user.type(screen.getByLabelText("Email"), "ann@example.test");
     await user.click(screen.getByRole("button", { name: "Add" }));
@@ -110,7 +132,9 @@ describe("staff list", () => {
     const api = ownerApi({
       [KEYS.STAFF]: [always(() => page([]))],
       [ADD]: [json(201, olive)],
-      "GET /v1/staff/s1": [always(() => json(200, { ...olive, email: "olive@example.test", invitePending: false, serviceIds: [] }))],
+      "GET /v1/staff/s1": [
+        always(() => json(200, { ...olive, email: "olive@example.test", invitePending: false, serviceIds: [] })),
+      ],
       [SERVICES]: [always(() => page([haircut]))],
     });
     const { url } = renderApp("/business/staff");
@@ -142,14 +166,19 @@ describe("staff list", () => {
   });
 
   it("shows the API's field errors next to the fields", async () => {
-    ownerApi({ [ADD]: [apiError(400, "ValidationFailed", { fields: { name: "Is required.", email: "Is not a valid email." } })] });
+    ownerApi({
+      [ADD]: [apiError(400, "ValidationFailed", { fields: { name: "Is required.", email: "Is not a valid email." } })],
+    });
     renderApp("/business/staff");
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("button", { name: "Add" }));
 
-    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
-      "If they already have an account, their own name is kept. Is required."));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
+        "If they already have an account, their own name is kept. Is required.",
+      ),
+    );
     expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Is not a valid email.");
     await vi.waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
   });
@@ -160,8 +189,11 @@ describe("staff list", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Remove Sam Staff" }));
 
-    await user.click(within(screen.getByRole("region", { name: /^Remove Sam Staff from Cut & Dry\?/ }))
-      .getByRole("button", { name: "Remove Sam Staff" }));
+    await user.click(
+      within(screen.getByRole("region", { name: /^Remove Sam Staff from Cut & Dry\?/ })).getByRole("button", {
+        name: "Remove Sam Staff",
+      }),
+    );
 
     expect(await findStatus()).toHaveTextContent("Sam Staff has been removed.");
     expect(url()).toBe("/business/staff");
@@ -234,7 +266,9 @@ describe("staff member", () => {
 
     await user.click(await screen.findByRole("button", { name: "Resend invite" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts. Please wait a minute and try again.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many attempts. Please wait a minute and try again.",
+    );
   });
 
   it("offers no resend once the password is set", async () => {
@@ -276,8 +310,19 @@ describe("staff member", () => {
   });
 
   it("starts afresh on another staff member's page", async () => {
-    const olive = { ...sam, staffId: "s1", userId: "u1", name: "Olive Owner", email: "olive@example.test", invitePending: false, serviceIds: [] };
-    samApi({ "GET /v1/staff/s1": [always(() => json(200, olive))], [SET_SAM]: [json(200, { serviceIds: ["svc2", "svc1"] })] });
+    const olive = {
+      ...sam,
+      staffId: "s1",
+      userId: "u1",
+      name: "Olive Owner",
+      email: "olive@example.test",
+      invitePending: false,
+      serviceIds: [],
+    };
+    samApi({
+      "GET /v1/staff/s1": [always(() => json(200, olive))],
+      [SET_SAM]: [json(200, { serviceIds: ["svc2", "svc1"] })],
+    });
     const { router } = renderApp("/business/staff/s2");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("checkbox", { name: "Beard trim" }));
@@ -317,7 +362,11 @@ describe("staff member", () => {
 
   it("shows the API's error about the services", async () => {
     samApi({
-      [SET_SAM]: [apiError(400, "ValidationFailed", { fields: { serviceIds: "Every service must exist in the staff member's business." } })],
+      [SET_SAM]: [
+        apiError(400, "ValidationFailed", {
+          fields: { serviceIds: "Every service must exist in the staff member's business." },
+        }),
+      ],
     });
     renderApp("/business/staff/s2");
     const user = userEvent.setup();
@@ -325,7 +374,9 @@ describe("staff member", () => {
     await user.click(await screen.findByRole("checkbox", { name: "Beard trim" }));
     await user.click(screen.getByRole("button", { name: "Save services" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Every service must exist in the staff member's business.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Every service must exist in the staff member's business.",
+    );
   });
 
   it("shows the shared error when saving the services fails otherwise", async () => {
@@ -357,8 +408,9 @@ describe("staff member", () => {
     const ask = screen.getByRole("region", { name: /^Remove Sam Staff from Cut & Dry\?/ });
     await vi.waitFor(() => expect(within(ask).getByText(/^Remove Sam Staff from Cut & Dry\?/)).toHaveFocus());
     expect(ask).toHaveTextContent(
-      "Remove Sam Staff from Cut & Dry? They will no longer be offered for bookings. "
-      + "You can add them again later with the same email.");
+      "Remove Sam Staff from Cut & Dry? They will no longer be offered for bookings. " +
+        "You can add them again later with the same email.",
+    );
     await user.click(within(ask).getByRole("button", { name: "Keep Sam Staff" }));
 
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
@@ -381,15 +433,22 @@ describe("staff member", () => {
   it("R6: lists the bookings removal would cancel, and removes on confirmation", async () => {
     const one = affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z");
     const api = samApi({
-      [REMOVE_SAM]: [apiError(409, "ConfirmationRequired", { affectedBookings: [one] }), json(200, { ...sam, removedAt: NOW })],
+      [REMOVE_SAM]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [one] }),
+        json(200, { ...sam, removedAt: NOW }),
+      ],
     });
     const { url } = renderApp("/business/staff/s2");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Remove Sam Staff" }));
     await user.click(within(screen.getByRole("region")).getByRole("button", { name: "Remove Sam Staff" }));
 
-    const confirm = await screen.findByRole("region", { name: "Removing Sam Staff cancels these bookings, which have not started:" });
-    expect(within(confirm).getByRole("listitem")).toHaveTextContent("Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00)");
+    const confirm = await screen.findByRole("region", {
+      name: "Removing Sam Staff cancels these bookings, which have not started:",
+    });
+    expect(within(confirm).getByRole("listitem")).toHaveTextContent(
+      "Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00)",
+    );
     expect(confirm).toHaveTextContent("Their customers will be told.");
     expect(confirm).not.toHaveTextContent("The list has changed");
     await user.click(within(confirm).getByRole("button", { name: "Remove and cancel 1 booking" }));
@@ -401,14 +460,20 @@ describe("staff member", () => {
 
   it("R6: changes nothing when the owner keeps them at the confirmation", async () => {
     const api = samApi({
-      [REMOVE_SAM]: [apiError(409, "ConfirmationRequired", { affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")] })],
+      [REMOVE_SAM]: [
+        apiError(409, "ConfirmationRequired", {
+          affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")],
+        }),
+      ],
     });
     renderApp("/business/staff/s2");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Remove Sam Staff" }));
     await user.click(within(screen.getByRole("region")).getByRole("button", { name: "Remove Sam Staff" }));
     // The ask panel has a "Keep Sam Staff" too: wait for the confirm step before choosing (flaked in CI, 2026-11-30).
-    const confirm = (await screen.findByText("Removing Sam Staff cancels these bookings, which have not started:")).closest("section")!;
+    const confirm = (
+      await screen.findByText("Removing Sam Staff cancels these bookings, which have not started:")
+    ).closest("section")!;
 
     await user.click(within(confirm).getByRole("button", { name: "Keep Sam Staff" }));
 
@@ -421,8 +486,10 @@ describe("staff member", () => {
     const a = affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z");
     const b = affected("bk2", "2026-12-02T14:00:00Z", "2026-12-02T15:00:00Z");
     const api = samApi({
-      [REMOVE_SAM]: [apiError(409, "ConfirmationRequired", { affectedBookings: [a] }),
-        apiError(409, "ConfirmationRequired", { affectedBookings: [a, b] })],
+      [REMOVE_SAM]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [a] }),
+        apiError(409, "ConfirmationRequired", { affectedBookings: [a, b] }),
+      ],
     });
     renderApp("/business/staff/s2");
     const user = userEvent.setup();
@@ -450,8 +517,11 @@ describe("staff member", () => {
     samApi({}, { removedAt: "2026-11-20T15:00:00Z" });
     renderApp("/business/staff/s2");
 
-    expect(await screen.findByText(
-      "Sam Staff was removed from Cut & Dry. To bring them back, add them again with their email.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Sam Staff was removed from Cut & Dry. To bring them back, add them again with their email.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove Sam Staff" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Resend invite" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save services" })).toBeInTheDocument();
@@ -473,7 +543,11 @@ describe("staff member", () => {
 
   it("has no accessibility violations, with the R6 confirmation open", async () => {
     samApi({
-      [REMOVE_SAM]: [apiError(409, "ConfirmationRequired", { affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")] })],
+      [REMOVE_SAM]: [
+        apiError(409, "ConfirmationRequired", {
+          affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")],
+        }),
+      ],
     });
     const { container } = renderApp("/business/staff/s2");
     const user = userEvent.setup();

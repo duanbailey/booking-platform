@@ -180,7 +180,11 @@ public sealed class AvailabilityController(
         await db.AvailabilityRules.Where(r => r.StaffId == staffId).ExecuteDeleteAsync(ct);
         db.AvailabilityRules.AddRange(week.Select(b => new AvailabilityRule
         {
-            Id = Guid.NewGuid(), StaffId = staffId, DayOfWeek = b.Day, StartLocal = b.Range.Start, EndLocal = b.Range.End,
+            Id = Guid.NewGuid(),
+            StaffId = staffId,
+            DayOfWeek = b.Day,
+            StartLocal = b.Range.Start,
+            EndLocal = b.Range.End,
         }));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

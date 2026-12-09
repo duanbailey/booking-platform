@@ -210,8 +210,10 @@ public sealed class ServicesController(BookingDbContext db, TimeProvider time, B
     {
         var callerId = User.GetUserId();
         // Before any lock, so a caller who may not do this never holds anyone up. A service never changes business.
-        var target = await (from s in db.Services join b in db.Businesses on s.BusinessId equals b.Id
-                            where s.Id == serviceId select new { s.BusinessId, b.OwnerUserId })
+        var target = await (from s in db.Services
+                            join b in db.Businesses on s.BusinessId equals b.Id
+                            where s.Id == serviceId
+                            select new { s.BusinessId, b.OwnerUserId })
             .SingleOrDefaultAsync(ct) ?? throw ApiException.NotFound();
         Access.Require(canView: true, canAct: target.OwnerUserId == callerId);
 

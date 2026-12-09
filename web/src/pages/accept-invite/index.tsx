@@ -9,10 +9,12 @@ function AcceptInvitePage() {
     <SetPasswordPage
       title="Set your password"
       invalidCode="InviteInvalid"
-      invalidMessage={<>
-        This invite link is no longer valid. Ask whoever invited you to send a new one, or{" "}
-        <Link to="/forgot-password">set your password with a recovery link</Link>.
-      </>}
+      invalidMessage={
+        <>
+          This invite link is no longer valid. Ask whoever invited you to send a new one, or{" "}
+          <Link to="/forgot-password">set your password with a recovery link</Link>.
+        </>
+      }
     />
   );
 }

@@ -1,5 +1,8 @@
 import {
-  CreateScheduleCommand, DeleteScheduleCommand, UpdateScheduleCommand, type CreateScheduleCommandInput,
+  CreateScheduleCommand,
+  DeleteScheduleCommand,
+  UpdateScheduleCommand,
+  type CreateScheduleCommandInput,
 } from '@aws-sdk/client-scheduler';
 
 /** One reminder schedule: when it fires, and the ReminderDue body it sends to the queue in the booking's group. */
@@ -39,7 +42,10 @@ export interface SchedulerSettings {
  * cannot set a deduplication ID, so the queue uses content-based deduplication (T27).
  */
 export class EventBridgeReminderScheduler implements ReminderScheduler {
-  constructor(private readonly client: SchedulerClientLike, private readonly settings: SchedulerSettings) {}
+  constructor(
+    private readonly client: SchedulerClientLike,
+    private readonly settings: SchedulerSettings,
+  ) {}
 
   async upsert(schedule: ReminderSchedule): Promise<void> {
     const definition: CreateScheduleCommandInput = {

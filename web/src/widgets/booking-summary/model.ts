@@ -1,5 +1,13 @@
 import { session } from "@/entities/session";
-import { allPages, pageQuery, type Booking, type Business, type Page, type Service, type Staff } from "@/shared/api/pages";
+import {
+  allPages,
+  pageQuery,
+  type Booking,
+  type Business,
+  type Page,
+  type Service,
+  type Staff,
+} from "@/shared/api/pages";
 
 // Names for showing bookings (T37): a booking carries only ids, so the business, service and staff names are read
 // once per business or service (getBusiness, getService, listStaff).
@@ -16,14 +24,29 @@ export const noNames: BookingNames = { businesses: {}, services: {}, staff: {} }
 const unique = (ids: string[]) => [...new Set(ids)];
 
 /** The names `bookings` need, skipping those `known` already has, merged with `known`. */
-export async function loadBookingNames(bookings: Booking[], signal?: AbortSignal, known: BookingNames = noNames): Promise<BookingNames> {
+export async function loadBookingNames(
+  bookings: Booking[],
+  signal?: AbortSignal,
+  known: BookingNames = noNames,
+): Promise<BookingNames> {
   const businessIds = unique(bookings.map((b) => b.businessId)).filter((id) => !known.businesses[id]);
   const serviceIds = unique(bookings.map((b) => b.serviceId)).filter((id) => !known.services[id]);
   const [businesses, services, staffLists] = await Promise.all([
-    Promise.all(businessIds.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal }))),
-    Promise.all(serviceIds.map((id) => session.authFetch<Service>(`/v1/services/${encodeURIComponent(id)}`, { signal }))),
-    Promise.all(businessIds.map((id) => allPages((cursor) =>
-      session.authFetch<Page<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, { signal })))),
+    Promise.all(
+      businessIds.map((id) => session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal })),
+    ),
+    Promise.all(
+      serviceIds.map((id) => session.authFetch<Service>(`/v1/services/${encodeURIComponent(id)}`, { signal })),
+    ),
+    Promise.all(
+      businessIds.map((id) =>
+        allPages((cursor) =>
+          session.authFetch<Page<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, {
+            signal,
+          }),
+        ),
+      ),
+    ),
   ]);
   return {
     businesses: { ...known.businesses, ...Object.fromEntries(businesses.map((b) => [b.id, b])) },

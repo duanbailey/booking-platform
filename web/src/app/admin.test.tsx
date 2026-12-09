@@ -17,11 +17,19 @@ const CREATE = "POST /v1/admin/owners";
 const RESEND_OLIVE = "POST /v1/users/u9/resend-invite";
 
 const olive = {
-  businessId: "b9", businessName: "Cut & Dry", ownerUserId: "u9", ownerName: "Olive Owner", ownerEmail: "olive@example.test",
+  businessId: "b9",
+  businessName: "Cut & Dry",
+  ownerUserId: "u9",
+  ownerName: "Olive Owner",
+  ownerEmail: "olive@example.test",
   invitePending: true,
 };
 const pat = {
-  businessId: "b8", businessName: "Pat's Pets", ownerUserId: "u8", ownerName: "Pat Owner", ownerEmail: "pat@example.test",
+  businessId: "b8",
+  businessName: "Pat's Pets",
+  ownerUserId: "u8",
+  ownerName: "Pat Owner",
+  ownerEmail: "pat@example.test",
   invitePending: false,
 };
 
@@ -52,9 +60,16 @@ describe("home", () => {
     renderApp("/home");
 
     const section = (await screen.findByRole("heading", { level: 2, name: "Admin" })).closest("section")!;
-    expect(within(section).getByText("Create owners and their businesses, and resend their invites.")).toBeInTheDocument();
-    const links = within(section).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")]);
-    expect(links).toEqual([["Owners", "/admin/owners"], ["Add an owner", "/admin/owners/new"]]);
+    expect(
+      within(section).getByText("Create owners and their businesses, and resend their invites."),
+    ).toBeInTheDocument();
+    const links = within(section)
+      .getAllByRole("link")
+      .map((l) => [l.textContent, l.getAttribute("href")]);
+    expect(links).toEqual([
+      ["Owners", "/admin/owners"],
+      ["Add an owner", "/admin/owners/new"],
+    ]);
     // An admin who is nothing else sees only these (ADR 0012): no customer section or My bookings.
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Admin"]);
     expect(screen.queryByRole("link", { name: "My bookings" })).not.toBeInTheDocument();
@@ -159,7 +174,9 @@ describe("add an owner", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Add an owner" })).toBeInTheDocument();
     const zone = screen.getByLabelText("Time zone");
     expect(zone).toHaveValue(Intl.DateTimeFormat().resolvedOptions().timeZone);
-    expect(screen.getByLabelText("Owner name")).toHaveAccessibleDescription("If they already have an account, their own name is kept.");
+    expect(screen.getByLabelText("Owner name")).toHaveAccessibleDescription(
+      "If they already have an account, their own name is kept.",
+    );
     await expectNoAxeViolations(document.body);
     await user.type(screen.getByLabelText("Owner name"), "Olive Owner");
     await user.type(screen.getByLabelText("Owner email"), "olive@example.test");
@@ -170,7 +187,10 @@ describe("add an owner", () => {
     expect(await findStatus()).toHaveTextContent("Cut & Dry has been created. olive@example.test has been emailed.");
     expect(url()).toBe("/admin/owners");
     expect(api.calls(CREATE)[0]!.body).toEqual({
-      ownerName: "Olive Owner", ownerEmail: "olive@example.test", businessName: "Cut & Dry", businessTimeZone: "Europe/London",
+      ownerName: "Olive Owner",
+      ownerEmail: "olive@example.test",
+      businessName: "Cut & Dry",
+      businessTimeZone: "Europe/London",
     });
   });
 
@@ -184,12 +204,16 @@ describe("add an owner", () => {
 
     await user.click(screen.getByRole("button", { name: "Create" }));
 
-    await waitFor(() => expect(screen.getByLabelText("Owner email")).toHaveAccessibleDescription("That account already owns a business."));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Owner email")).toHaveAccessibleDescription("That account already owns a business."),
+    );
     await vi.waitFor(() => expect(screen.getByLabelText("Owner email")).toHaveFocus());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(url()).toBe("/admin/owners/new");
     // A retry after a lost response gets AlreadyOwner too, although the first attempt created it (gap review 2026-11-30).
-    expect(screen.getByText(/If you just created it, it's in the/)).toHaveTextContent("If you just created it, it's in the owners list.");
+    expect(screen.getByText(/If you just created it, it's in the/)).toHaveTextContent(
+      "If you just created it, it's in the owners list.",
+    );
     expect(screen.getByRole("link", { name: "owners list" })).toHaveAttribute("href", "/admin/owners");
   });
 
@@ -200,21 +224,30 @@ describe("add an owner", () => {
 
     await user.click(await screen.findByRole("button", { name: "Create" }));
 
-    await waitFor(() => expect(screen.getByLabelText("Owner email")).toHaveAccessibleDescription("Is not an email address."));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Owner email")).toHaveAccessibleDescription("Is not an email address."),
+    );
     expect(screen.queryByText(/If you just created it/)).not.toBeInTheDocument();
   });
 
   it("shows the API's field errors next to their fields", async () => {
     adminApi({
-      [CREATE]: [apiError(400, "ValidationFailed", { fields: { ownerName: "Is required.", businessTimeZone: "Is not a time zone." } })],
+      [CREATE]: [
+        apiError(400, "ValidationFailed", {
+          fields: { ownerName: "Is required.", businessTimeZone: "Is not a time zone." },
+        }),
+      ],
     });
     renderApp("/admin/owners/new");
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("button", { name: "Create" }));
 
-    await waitFor(() => expect(screen.getByLabelText("Owner name")).toHaveAccessibleDescription(
-      "If they already have an account, their own name is kept. Is required."));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Owner name")).toHaveAccessibleDescription(
+        "If they already have an account, their own name is kept. Is required.",
+      ),
+    );
     expect(screen.getByLabelText("Time zone")).toHaveAccessibleDescription("Is not a time zone.");
     await vi.waitFor(() => expect(screen.getByLabelText("Owner name")).toHaveFocus());
   });

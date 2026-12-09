@@ -75,7 +75,11 @@ public sealed class AccessResolver(BookingDbContext db)
             where bk.Id == bookingId
             select new
             {
-                bk.CustomerId, StaffUserId = s.UserId, s.RemovedAt, s.BusinessId, b.OwnerUserId,
+                bk.CustomerId,
+                StaffUserId = s.UserId,
+                s.RemovedAt,
+                s.BusinessId,
+                b.OwnerUserId,
                 CallerStaffId = db.Staff.Where(cs => cs.BusinessId == b.Id && cs.UserId == userId && cs.RemovedAt == null).Select(cs => (Guid?)cs.Id).FirstOrDefault(),
             })
             .SingleOrDefaultAsync(ct);

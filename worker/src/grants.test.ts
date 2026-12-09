@@ -17,7 +17,9 @@ describe('worker database grants (specs/07-nfr.md)', () => {
     await worker.end();
   });
 
-  const denied = expect.objectContaining({ code: expect.stringMatching(/^ER_(COLUMNACCESS|TABLEACCESS)_DENIED_ERROR$/) });
+  const denied = expect.objectContaining({
+    code: expect.stringMatching(/^ER_(COLUMNACCESS|TABLEACCESS)_DENIED_ERROR$/),
+  });
 
   it('cannot read or write users.password_hash, or change users at all', async () => {
     const user = await insertUser(pool);
@@ -33,19 +35,32 @@ describe('worker database grants (specs/07-nfr.md)', () => {
     const invite = await insertInvite(pool, { userId: user, createdBy: user });
     const reset = await insertPasswordReset(pool, { userId: user });
 
-    for (const [table, id] of [['user_invites', invite], ['password_resets', reset]] as const) {
+    for (const [table, id] of [
+      ['user_invites', invite],
+      ['password_resets', reset],
+    ] as const) {
       await worker.query(`UPDATE ${table} SET token_hash = 'abc', expires_at = UTC_TIMESTAMP(6) WHERE id = ?`, [id]);
-      await expect(worker.query(`UPDATE ${table} SET used_at = UTC_TIMESTAMP(6) WHERE id = ?`, [id])).rejects.toEqual(denied);
-      await expect(worker.query(`UPDATE ${table} SET user_id = ? WHERE id = ?`, [randomUUID(), id])).rejects.toEqual(denied);
+      await expect(worker.query(`UPDATE ${table} SET used_at = UTC_TIMESTAMP(6) WHERE id = ?`, [id])).rejects.toEqual(
+        denied,
+      );
+      await expect(worker.query(`UPDATE ${table} SET user_id = ? WHERE id = ?`, [randomUUID(), id])).rejects.toEqual(
+        denied,
+      );
       await expect(worker.query(`DELETE FROM ${table} WHERE id = ?`, [id])).rejects.toEqual(denied);
       await expect(worker.query(`SELECT token_hash FROM ${table} WHERE id = ?`, [id])).rejects.toEqual(denied);
     }
-    await expect(worker.query(
-      'INSERT INTO user_invites (id, user_id, created_by, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP(6))', [randomUUID(), user, user],
-    )).rejects.toEqual(denied);
-    await expect(worker.query(
-      'INSERT INTO password_resets (id, user_id, created_at) VALUES (?, ?, UTC_TIMESTAMP(6))', [randomUUID(), user],
-    )).rejects.toEqual(denied);
+    await expect(
+      worker.query(
+        'INSERT INTO user_invites (id, user_id, created_by, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP(6))',
+        [randomUUID(), user, user],
+      ),
+    ).rejects.toEqual(denied);
+    await expect(
+      worker.query('INSERT INTO password_resets (id, user_id, created_at) VALUES (?, ?, UTC_TIMESTAMP(6))', [
+        randomUUID(),
+        user,
+      ]),
+    ).rejects.toEqual(denied);
   });
 
   it('cannot touch tables the worker has no business with', async () => {

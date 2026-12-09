@@ -27,7 +27,11 @@ function describe(error: unknown): { text: string; reference?: string } {
 
 /** A message in an alert (role="alert"), for errors a screen words itself. */
 export function Alert({ children }: { children: ReactNode }) {
-  return <div role="alert" className={styles.error}>{children}</div>;
+  return (
+    <div role="alert" className={styles.error}>
+      {children}
+    </div>
+  );
 }
 
 /** Shows an error from an API call (or anything thrown) in an alert. Screens handle their own codes first. */

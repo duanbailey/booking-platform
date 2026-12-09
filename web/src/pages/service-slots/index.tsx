@@ -27,8 +27,12 @@ function SlotsPage() {
     // T39a: an old link to a removed service (specs/09-ui.md "Find a slot").
     return (
       <Page title={data.service.name}>
-        <p><Link to={`/b/${data.business.id}`}>All services at {data.business.name}</Link></p>
-        <p>{data.business.name} no longer offers {data.service.name}.</p>
+        <p>
+          <Link to={`/b/${data.business.id}`}>All services at {data.business.name}</Link>
+        </p>
+        <p>
+          {data.business.name} no longer offers {data.service.name}.
+        </p>
       </Page>
     );
   }
@@ -63,8 +67,12 @@ function OpenSlots({ business, service, staffNames, range }: SlotsData & { range
 
   const frame = (children: ReactNode) => (
     <Page title={service.name}>
-      <p><Link to={`/b/${business.id}`}>All services at {business.name}</Link></p>
-      <SlotRange business={business} range={range}>{children}</SlotRange>
+      <p>
+        <Link to={`/b/${business.id}`}>All services at {business.name}</Link>
+      </p>
+      <SlotRange business={business} range={range}>
+        {children}
+      </SlotRange>
     </Page>
   );
 
@@ -73,41 +81,64 @@ function OpenSlots({ business, service, staffNames, range }: SlotsData & { range
       <section className={panel.panel} aria-labelledby="booked-heading">
         <h2 id="booked-heading">Booked</h2>
         <Status>Your booking is confirmed. A confirmation email is on its way.</Status>
-        <BookingLines booking={booked} serviceName={service.name} staffName={staffName(booked.staffId)}
-          yourTime={yourTime(booked)} />
-        <button type="button" className={panel.secondary} onClick={() => setReview(null)}>Book another time</button>
+        <BookingLines
+          booking={booked}
+          serviceName={service.name}
+          staffName={staffName(booked.staffId)}
+          yourTime={yourTime(booked)}
+        />
+        <button type="button" className={panel.secondary} onClick={() => setReview(null)}>
+          Book another time
+        </button>
       </section>,
     );
   }
 
   if (review && !refused) {
-    const affected = error?.code === "ConfirmationRequired"
-      ? (error.details.affectedBookings as AffectedBooking[] | undefined) ?? []
-      : [];
+    const affected =
+      error?.code === "ConfirmationRequired"
+        ? ((error.details.affectedBookings as AffectedBooking[] | undefined) ?? [])
+        : [];
     const submitting = fetcher.state !== "idle";
     return frame(
       <section className={panel.panel} aria-labelledby="review-heading">
-        <h2 id="review-heading" tabIndex={-1} ref={reviewHeading}>Review your booking</h2>
-        <p>{service.name} with {staffName(review.slot.staffId)}</p>
+        <h2 id="review-heading" tabIndex={-1} ref={reviewHeading}>
+          Review your booking
+        </h2>
+        <p>
+          {service.name} with {staffName(review.slot.staffId)}
+        </p>
         <p>When: {formatRange(review.slot.startUtc, review.slot.endUtc, business.timeZone)}</p>
         {yourTime(review.slot) && <p>Your time: {yourTime(review.slot)}</p>}
         <p>Duration: {formatDuration(review.slot.startUtc, review.slot.endUtc)}</p>
         <p>Price: {service.price}</p>
-        {affected.length > 0
-          ? (
-            <RebookWarning businessName={business.name} bookings={affected} describe={(b) => {
+        {affected.length > 0 ? (
+          <RebookWarning
+            businessName={business.name}
+            bookings={affected}
+            describe={(b) => {
               const own = yourTime(b);
-              return `${formatRange(b.startUtc, b.endUtc, business.timeZone)} with ${staffName(b.staffId)}`
-                + (own ? `. Your time: ${own}` : "");
-            }} />
-          )
-          : error && <ErrorMessage error={error} />}
+              return (
+                `${formatRange(b.startUtc, b.endUtc, business.timeZone)} with ${staffName(b.staffId)}` +
+                (own ? `. Your time: ${own}` : "")
+              );
+            }}
+          />
+        ) : (
+          error && <ErrorMessage error={error} />
+        )}
         <div className={panel.actions}>
-          <button type="button" className={panel.primary} disabled={submitting}
-            onClick={() => book(review.slot, review.key, affected)}>
+          <button
+            type="button"
+            className={panel.primary}
+            disabled={submitting}
+            onClick={() => book(review.slot, review.key, affected)}
+          >
             {submitting ? "Booking…" : affected.length > 0 ? "Book anyway" : "Book"}
           </button>
-          <button type="button" className={panel.secondary} onClick={() => setReview(null)}>Choose another time</button>
+          <button type="button" className={panel.secondary} onClick={() => setReview(null)}>
+            Choose another time
+          </button>
         </div>
       </section>,
     );
@@ -115,16 +146,31 @@ function OpenSlots({ business, service, staffNames, range }: SlotsData & { range
 
   return frame(
     <>
-      {refused && review && <Alert><p>{refusalMessage(refused, review.slot, business, staffName(review.slot.staffId))}</p></Alert>}
-      <SlotList slots={range.slots} business={business} myZone={myZone} staffNames={staffNames}
-        onPick={(slot) => setReview({ slot, key: crypto.randomUUID() })} />
+      {refused && review && (
+        <Alert>
+          <p>{refusalMessage(refused, review.slot, business, staffName(review.slot.staffId))}</p>
+        </Alert>
+      )}
+      <SlotList
+        slots={range.slots}
+        business={business}
+        myZone={myZone}
+        staffNames={staffNames}
+        onPick={(slot) => setReview({ slot, key: crypto.randomUUID() })}
+      />
     </>,
   );
 }
 
 /** R4: the bookings that still stand, and that the customer must contact the business to cancel them. */
-function RebookWarning({ businessName, bookings, describe }: {
-  businessName: string; bookings: AffectedBooking[]; describe: (b: AffectedBooking) => string;
+function RebookWarning({
+  businessName,
+  bookings,
+  describe,
+}: {
+  businessName: string;
+  bookings: AffectedBooking[];
+  describe: (b: AffectedBooking) => string;
 }) {
   const several = bookings.length > 1;
   return (
@@ -134,18 +180,32 @@ function RebookWarning({ businessName, bookings, describe }: {
           ? `You already have bookings with ${businessName} that are too close to cancel online. They still stand if you book this one:`
           : `You already have a booking with ${businessName} that is too close to cancel online. It still stands if you book this one:`}
       </p>
-      <ul>{bookings.map((b) => <li key={b.bookingId}>{describe(b)}</li>)}</ul>
+      <ul>
+        {bookings.map((b) => (
+          <li key={b.bookingId}>{describe(b)}</li>
+        ))}
+      </ul>
       <p>{several ? `To cancel them, contact ${businessName}.` : `To cancel it, contact ${businessName}.`}</p>
     </div>
   );
 }
 
-function BookingLines({ booking, serviceName, staffName, yourTime }: {
-  booking: Booking; serviceName: string; staffName: string; yourTime: string | null;
+function BookingLines({
+  booking,
+  serviceName,
+  staffName,
+  yourTime,
+}: {
+  booking: Booking;
+  serviceName: string;
+  staffName: string;
+  yourTime: string | null;
 }) {
   return (
     <>
-      <p>{serviceName} with {staffName}</p>
+      <p>
+        {serviceName} with {staffName}
+      </p>
       <p>When: {formatRange(booking.startUtc, booking.endUtc, booking.businessTimeZone)}</p>
       {yourTime && <p>Your time: {yourTime}</p>}
       <p>Duration: {formatDuration(booking.startUtc, booking.endUtc)}</p>

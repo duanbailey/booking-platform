@@ -46,7 +46,10 @@ export function reminderEventId(causingEventId: string, type: ReminderType): str
 
 /** What the booking handlers call after their emails (decided 2026-11-24: emails first). */
 export class Reminders {
-  constructor(private readonly scheduler: ReminderScheduler, private readonly now: () => Date) {}
+  constructor(
+    private readonly scheduler: ReminderScheduler,
+    private readonly now: () => Date,
+  ) {}
 
   /** BookingCreated: schedules both reminders, skipping any already due (R9). */
   async schedule(cause: Envelope, bookingId: string, startUtc: string): Promise<void> {
@@ -75,7 +78,13 @@ export class Reminders {
     return new Date(new Date(startUtc).getTime() - hours * 3600_000);
   }
 
-  private async upsert(cause: Envelope, bookingId: string, startUtc: string, type: ReminderType, due: Date): Promise<void> {
+  private async upsert(
+    cause: Envelope,
+    bookingId: string,
+    startUtc: string,
+    type: ReminderType,
+    due: Date,
+  ): Promise<void> {
     const payload: Envelope = {
       eventId: reminderEventId(cause.eventId, type),
       eventType: 'ReminderDue',
@@ -84,7 +93,12 @@ export class Reminders {
       correlationId: cause.correlationId,
       data: { bookingId, reminder: type, scheduledForStartUtc: new Date(startUtc).toISOString() },
     };
-    await this.scheduler.upsert({ name: scheduleName(bookingId, type), at: due, messageGroupId: bookingId, input: JSON.stringify(payload) });
+    await this.scheduler.upsert({
+      name: scheduleName(bookingId, type),
+      at: due,
+      messageGroupId: bookingId,
+      input: JSON.stringify(payload),
+    });
   }
 }
 
@@ -103,10 +117,14 @@ export function reminderDueHandler(deps: ReminderDueDeps): EventHandler {
     const reminder = REMINDERS.find((r) => r.type === data.reminder)!;
     const booking = await deps.directory.reminderBooking(data.bookingId);
 
-    const stale = booking.status !== 'Confirmed' ? 'NotConfirmed'
-      : booking.startUtc.getTime() !== new Date(data.scheduledForStartUtc).getTime() ? 'StartChanged'
-      : deps.now().getTime() >= booking.startUtc.getTime() ? 'AlreadyStarted'
-      : null;
+    const stale =
+      booking.status !== 'Confirmed'
+        ? 'NotConfirmed'
+        : booking.startUtc.getTime() !== new Date(data.scheduledForStartUtc).getTime()
+          ? 'StartChanged'
+          : deps.now().getTime() >= booking.startUtc.getTime()
+            ? 'AlreadyStarted'
+            : null;
     if (stale) {
       log.info('Stale reminder dropped', { reason: stale, bookingId: data.bookingId, reminder: data.reminder });
       return;

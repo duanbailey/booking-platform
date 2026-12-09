@@ -25,7 +25,8 @@ interface Slot {
   endUtc: string;
 }
 
-type CancellationReason = 'CustomerCancelled' | 'BusinessCancelled' | 'TimeOff' | 'AvailabilityChanged' | 'StaffRemoved' | 'ServiceRemoved';
+type CancellationReason =
+  'CustomerCancelled' | 'BusinessCancelled' | 'TimeOff' | 'AvailabilityChanged' | 'StaffRemoved' | 'ServiceRemoved';
 
 /** The handlers by "EventType.vN", for the pipeline's registry. */
 export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandler> {
@@ -45,7 +46,12 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
 
   const bookingCreated: EventHandler = async ({ event, sendEmail }) => {
     const data = event.data as {
-      bookingId: string; businessId: string; businessTimeZone: string; serviceId: string; customerId: string; slot: Slot;
+      bookingId: string;
+      businessId: string;
+      businessTimeZone: string;
+      serviceId: string;
+      customerId: string;
+      slot: Slot;
     };
     const zone = data.businessTimeZone;
     const business = await directory.business(data.businessId);
@@ -66,8 +72,13 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
 
   const bookingRescheduled: EventHandler = async ({ event, sendEmail }) => {
     const data = event.data as {
-      bookingId: string; businessId: string; businessTimeZone: string; serviceId: string; customerId: string;
-      oldSlot: Slot; newSlot: Slot;
+      bookingId: string;
+      businessId: string;
+      businessTimeZone: string;
+      serviceId: string;
+      customerId: string;
+      oldSlot: Slot;
+      newSlot: Slot;
     };
     const zone = data.businessTimeZone;
     const business = await directory.business(data.businessId);
@@ -96,8 +107,16 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
 
     await sendEmail(data.customerId, 'Rescheduled', compose('Your booking has been moved.', false));
     if (staffChanged) {
-      await sendEmail(newStaff.userId, 'Rescheduled', compose(`A booking has been moved to you from ${oldStaff.name}.`, true));
-      await sendEmail(oldStaff.userId, 'Rescheduled', compose(`This booking has been moved to ${newStaff.name}.`, true));
+      await sendEmail(
+        newStaff.userId,
+        'Rescheduled',
+        compose(`A booking has been moved to you from ${oldStaff.name}.`, true),
+      );
+      await sendEmail(
+        oldStaff.userId,
+        'Rescheduled',
+        compose(`This booking has been moved to ${newStaff.name}.`, true),
+      );
     } else {
       await sendEmail(newStaff.userId, 'Rescheduled', compose('A booking with you has been moved.', true));
     }
@@ -106,7 +125,12 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
 
   const bookingCancelled: EventHandler = async ({ event, sendEmail }) => {
     const data = event.data as {
-      bookingId: string; businessId: string; businessTimeZone: string; serviceId: string; customerId: string; slot: Slot;
+      bookingId: string;
+      businessId: string;
+      businessTimeZone: string;
+      serviceId: string;
+      customerId: string;
+      slot: Slot;
       reason: CancellationReason;
     };
     const zone = data.businessTimeZone;
@@ -135,7 +159,12 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
 
   const bookingLocalTimeChanged: EventHandler = async ({ event, sendEmail }) => {
     const data = event.data as {
-      bookingId: string; businessId: string; customerId: string; slot: Slot; oldTimeZone: string; newTimeZone: string;
+      bookingId: string;
+      businessId: string;
+      customerId: string;
+      slot: Slot;
+      oldTimeZone: string;
+      newTimeZone: string;
     };
     const business = await directory.business(data.businessId);
     const service = await directory.serviceName(await directory.bookingServiceId(data.bookingId));
@@ -146,24 +175,32 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
       const [when, ...rest] = whenLines(data.slot, data.newTimeZone, to.timeZone);
       return {
         subject: `${appName}: new local time for your booking: ${service} at ${business.name}`,
-        text: body(to,
+        text: body(
+          to,
           `${business.name} has changed its time zone from ${data.oldTimeZone} to ${data.newTimeZone}.\n` +
-          'Your booking has not moved, but its local time at the business has changed.', [
+            'Your booking has not moved, but its local time at the business has changed.',
+          [
             `Service: ${service}`,
             `Business: ${business.name}`,
             `With: ${staff.name}`,
             when,
             `Previously: ${formatRange(data.slot.startUtc, data.slot.endUtc, data.oldTimeZone)}`,
             ...rest,
-          ]),
+          ],
+        ),
       };
     });
   };
 
   const rebookedInsideWindow: EventHandler = async ({ event, sendEmail }) => {
     const data = event.data as {
-      businessId: string; businessTimeZone: string; customerId: string;
-      originalBookingId: string; originalSlot: Slot; newBookingId: string; newSlot: Slot;
+      businessId: string;
+      businessTimeZone: string;
+      customerId: string;
+      originalBookingId: string;
+      originalSlot: Slot;
+      newBookingId: string;
+      newSlot: Slot;
     };
     const zone = data.businessTimeZone;
     const business = await directory.business(data.businessId);
@@ -171,13 +208,16 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
     const originalService = await directory.serviceName(await directory.bookingServiceId(data.originalBookingId));
     const newService = await directory.serviceName(await directory.bookingServiceId(data.newBookingId));
     const originalStaff = await staffMember(data.originalSlot.staffId);
-    const newStaff = data.newSlot.staffId === data.originalSlot.staffId ? originalStaff : await staffMember(data.newSlot.staffId);
+    const newStaff =
+      data.newSlot.staffId === data.originalSlot.staffId ? originalStaff : await staffMember(data.newSlot.staffId);
 
     const compose = (to: Contact) => ({
       subject: `${appName}: ${customer.name} holds two bookings at ${business.name}`,
-      text: body(to,
+      text: body(
+        to,
         `${customer.name} has made a new booking at ${business.name} while holding a booking that starts within the ` +
-        'cancellation window. The original booking still stands, so cancel it if the customer no longer needs it.', [
+          'cancellation window. The original booking still stands, so cancel it if the customer no longer needs it.',
+        [
           `Business: ${business.name}`,
           customerLine(customer),
           '',
@@ -190,7 +230,8 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
           `Service: ${newService}`,
           `With: ${newStaff.name}`,
           ...whenLines(data.newSlot, zone, to.timeZone),
-        ]),
+        ],
+      ),
     });
 
     // R4: the original booking's staff member, then the business's owner (one email if they are the same user).
@@ -209,13 +250,19 @@ export function bookingHandlers(deps: BookingEmailDeps): Map<string, EventHandle
 
 /** One sentence by reason for each recipient, naming no actor (decided 2026-11-24). */
 export function cancellationLines(
-  reason: CancellationReason, businessName: string, staffName: string, serviceName: string,
+  reason: CancellationReason,
+  businessName: string,
+  staffName: string,
+  serviceName: string,
 ): { toCustomer: string; toStaff: string } {
   switch (reason) {
     case 'CustomerCancelled':
       return { toCustomer: 'You cancelled this booking.', toStaff: 'The customer cancelled this booking.' };
     case 'BusinessCancelled':
-      return { toCustomer: `${businessName} cancelled your booking.`, toStaff: 'This booking was cancelled by the business.' };
+      return {
+        toCustomer: `${businessName} cancelled your booking.`,
+        toStaff: 'This booking was cancelled by the business.',
+      };
     case 'TimeOff':
     case 'AvailabilityChanged':
       return {

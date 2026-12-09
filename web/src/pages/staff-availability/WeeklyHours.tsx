@@ -32,7 +32,11 @@ function toBlocks(week: Week): WeeklyBlock[] {
 
 /** The same hours on each day, whatever their order. */
 function sameWeek(a: WeeklyBlock[], b: WeeklyBlock[]): boolean {
-  const key = (blocks: WeeklyBlock[]) => blocks.map((x) => `${x.dayOfWeek} ${x.startLocal}-${x.endLocal}`).sort().join(",");
+  const key = (blocks: WeeklyBlock[]) =>
+    blocks
+      .map((x) => `${x.dayOfWeek} ${x.startLocal}-${x.endLocal}`)
+      .sort()
+      .join(",");
   return key(a) === key(b);
 }
 
@@ -53,7 +57,10 @@ export function WeeklyHours({ member, saved }: { member: StaffMember; saved: Wee
   const busy = fetcher.state !== "idle";
 
   function send(blocks: WeeklyBlock[], confirm: string[], key: string) {
-    void fetcher.submit({ intent: "weekly", key, confirm, blocks } as never, { method: "post", encType: "application/json" });
+    void fetcher.submit({ intent: "weekly", key, confirm, blocks } as never, {
+      method: "post",
+      encType: "application/json",
+    });
   }
 
   /** "Keep the current hours": nothing is saved, and the saved hours are shown again. */
@@ -88,31 +95,43 @@ export function WeeklyHours({ member, saved }: { member: StaffMember; saved: Wee
         {DAYS.map((d) => (
           <fieldset key={d} className={styles.day}>
             <legend>{d}</legend>
-            <HoursEditor rows={week[d]} onChange={(rows) => setWeek({ ...week, [d]: rows })}
-              rowLabel={(n) => `${d}, hours ${n}`} addLabel={`Add hours on ${d}`} removeLabel={(n) => `Remove ${d}, hours ${n}`}
-              errors={errors} empty="Not available" />
+            <HoursEditor
+              rows={week[d]}
+              onChange={(rows) => setWeek({ ...week, [d]: rows })}
+              rowLabel={(n) => `${d}, hours ${n}`}
+              addLabel={`Add hours on ${d}`}
+              removeLabel={(n) => `Remove ${d}, hours ${n}`}
+              errors={errors}
+              empty="Not available"
+            />
           </fieldset>
         ))}
         {nothingToSave && <Status>There are no changes to save.</Status>}
         {answer && "done" in answer && <Status>{whose(member, "weekly hours")} have been saved.</Status>}
-        {blocksError && <Alert><p>{blocksError}</p></Alert>}
+        {blocksError && (
+          <Alert>
+            <p>{blocksError}</p>
+          </Alert>
+        )}
         {error && !blocksError && affected.length === 0 && <ErrorMessage error={error} />}
-        {answer?.intent === "weekly" && affected.length > 0
-          ? (
-            <ConfirmAffected
-              intro="Saving these hours cancels these bookings, which would fall outside them:"
-              bookings={affected}
-              describe={(b) => formatRange(b.startUtc, b.endUtc, member.business.timeZone)}
-              note="Their customers will be told."
-              confirmLabel={`Save and cancel ${affected.length} ${affected.length === 1 ? "booking" : "bookings"}`}
-              cancelLabel="Keep the current hours"
-              changed={listChanged(answer.confirm, affected)}
-              busy={busy}
-              onConfirm={(ids) => send(answer.blocks, ids, answer.key)}
-              onCancel={keepSaved}
-            />
-          )
-          : <button type="submit" className={panel.primary} disabled={busy}>{busy ? "Saving…" : "Save weekly hours"}</button>}
+        {answer?.intent === "weekly" && affected.length > 0 ? (
+          <ConfirmAffected
+            intro="Saving these hours cancels these bookings, which would fall outside them:"
+            bookings={affected}
+            describe={(b) => formatRange(b.startUtc, b.endUtc, member.business.timeZone)}
+            note="Their customers will be told."
+            confirmLabel={`Save and cancel ${affected.length} ${affected.length === 1 ? "booking" : "bookings"}`}
+            cancelLabel="Keep the current hours"
+            changed={listChanged(answer.confirm, affected)}
+            busy={busy}
+            onConfirm={(ids) => send(answer.blocks, ids, answer.key)}
+            onCancel={keepSaved}
+          />
+        ) : (
+          <button type="submit" className={panel.primary} disabled={busy}>
+            {busy ? "Saving…" : "Save weekly hours"}
+          </button>
+        )}
       </form>
     </section>
   );

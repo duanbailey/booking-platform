@@ -19,7 +19,13 @@ describe('published event examples', () => {
   it('every event schema the API publishes has an example', () => {
     // ReminderDue comes from EventBridge Scheduler (the worker sets its payload, T25), not from the API's outbox.
     const published = readdirSync(specs)
-      .filter((f) => /^[A-Za-z]+\.v\d+\.schema\.json$/.test(f) && !f.startsWith('envelope.') && !f.startsWith('common.') && !f.startsWith('ReminderDue.'))
+      .filter(
+        (f) =>
+          /^[A-Za-z]+\.v\d+\.schema\.json$/.test(f) &&
+          !f.startsWith('envelope.') &&
+          !f.startsWith('common.') &&
+          !f.startsWith('ReminderDue.'),
+      )
       .map((f) => f.replace('.schema.json', '.json'));
     expect(examples.sort()).toEqual(published.sort());
   });

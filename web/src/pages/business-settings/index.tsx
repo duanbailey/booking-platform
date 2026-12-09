@@ -25,7 +25,9 @@ async function saveAction({ request }: ActionFunctionArgs): Promise<SaveAnswer> 
   const id = await ownedBusinessId();
   try {
     await session.authFetch(`/v1/businesses/${encodeURIComponent(id)}/settings`, {
-      method: "PATCH", body: await request.json(), signal: request.signal,
+      method: "PATCH",
+      body: await request.json(),
+      signal: request.signal,
     });
     return { saved: true };
   } catch (error) {
@@ -63,7 +65,8 @@ function SettingsPage() {
       if (value !== String(business[field])) changes[field] = wholeNumberOrText(value);
     }
     setNothingToSave(Object.keys(changes).length === 0);
-    if (Object.keys(changes).length > 0) void fetcher.submit(changes as never, { method: "post", encType: "application/json" });
+    if (Object.keys(changes).length > 0)
+      void fetcher.submit(changes as never, { method: "post", encType: "application/json" });
   }
 
   return (
@@ -72,16 +75,43 @@ function SettingsPage() {
       {nothingToSave && <Status>There are no changes to save.</Status>}
       {!nothingToSave && answer && "saved" in answer && <Status>Your settings have been saved.</Status>}
       {error && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
-      {fields.body && <Alert><p>{fields.body}</p></Alert>}
-      <form method="post" noValidate ref={form} className={formStyles.form} onSubmit={save}
-        key={JSON.stringify(business)}>
-        <TextField label="Name" name="name" autoComplete="organization" required defaultValue={business.name}
-          error={fields.name} />
+      {fields.body && (
+        <Alert>
+          <p>{fields.body}</p>
+        </Alert>
+      )}
+      <form
+        method="post"
+        noValidate
+        ref={form}
+        className={formStyles.form}
+        onSubmit={save}
+        key={JSON.stringify(business)}
+      >
+        <TextField
+          label="Name"
+          name="name"
+          autoComplete="organization"
+          required
+          defaultValue={business.name}
+          error={fields.name}
+        />
         {numbers.map(({ name, label, fallback }) => (
-          <TextField key={name} label={label} name={name} type="number" autoComplete="off" required
-            defaultValue={String(business[name])} hint={`Default: ${fallback}`} error={fields[name]} />
+          <TextField
+            key={name}
+            label={label}
+            name={name}
+            type="number"
+            autoComplete="off"
+            required
+            defaultValue={String(business[name])}
+            hint={`Default: ${fallback}`}
+            error={fields[name]}
+          />
         ))}
-        <button type="submit" disabled={fetcher.state !== "idle"}>{fetcher.state !== "idle" ? "Saving…" : "Save"}</button>
+        <button type="submit" disabled={fetcher.state !== "idle"}>
+          {fetcher.state !== "idle" ? "Saving…" : "Save"}
+        </button>
       </form>
     </Page>
   );
@@ -105,17 +135,24 @@ function ShareLink({ businessId }: { businessId: string }) {
       <div className={formStyles.form}>
         <label htmlFor="share-link">Your business link</label>{" "}
         <input id="share-link" readOnly value={address} onFocus={(e) => e.currentTarget.select()} />{" "}
-        <button type="button" className={panel.secondary} onClick={copy}>Copy link</button>
+        <button type="button" className={panel.secondary} onClick={copy}>
+          Copy link
+        </button>
       </div>
       <p aria-live="polite">
         {copied === "yes" && "Link copied."}
         {copied === "no" && "Couldn't copy the link. Select it and copy it yourself."}
       </p>
-      <p><Link to={`/b/${businessId}`}>Open your business page</Link></p>
+      <p>
+        <Link to={`/b/${businessId}`}>Open your business page</Link>
+      </p>
     </section>
   );
 }
 
 export const businessSettingsRoute: RouteObject = {
-  path: "/business", loader: settingsLoader, action: saveAction, element: <SettingsPage />,
+  path: "/business",
+  loader: settingsLoader,
+  action: saveAction,
+  element: <SettingsPage />,
 };

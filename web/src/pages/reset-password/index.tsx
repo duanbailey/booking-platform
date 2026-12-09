@@ -9,7 +9,11 @@ function ResetPasswordPage() {
     <SetPasswordPage
       title="Set a new password"
       invalidCode="ResetLinkInvalid"
-      invalidMessage={<>This link is no longer valid. <Link to="/forgot-password">Request a new one</Link>.</>}
+      invalidMessage={
+        <>
+          This link is no longer valid. <Link to="/forgot-password">Request a new one</Link>.
+        </>
+      }
     />
   );
 }

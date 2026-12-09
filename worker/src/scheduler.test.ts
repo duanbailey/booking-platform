@@ -80,7 +80,9 @@ describe('EventBridge reminder scheduler', () => {
     const client = new StandIn();
     client.failWith.set('CreateScheduleCommand', awsError('ThrottlingException'));
 
-    await expect(new EventBridgeReminderScheduler(client, settings).upsert(schedule)).rejects.toThrow('ThrottlingException');
+    await expect(new EventBridgeReminderScheduler(client, settings).upsert(schedule)).rejects.toThrow(
+      'ThrottlingException',
+    );
   });
 
   it('deletes a schedule by name in the group, ignoring one that does not exist', async () => {
@@ -93,21 +95,29 @@ describe('EventBridge reminder scheduler', () => {
 
     expect(client.commands).toHaveLength(2);
     expect(client.commands[0]).toBeInstanceOf(DeleteScheduleCommand);
-    expect((client.commands[0] as DeleteScheduleCommand).input).toEqual({ Name: schedule.name, GroupName: 'booking-reminders' });
+    expect((client.commands[0] as DeleteScheduleCommand).input).toEqual({
+      Name: schedule.name,
+      GroupName: 'booking-reminders',
+    });
   });
 
   it('rethrows other delete errors', async () => {
     const client = new StandIn();
     client.failWith.set('DeleteScheduleCommand', awsError('AccessDeniedException'));
 
-    await expect(new EventBridgeReminderScheduler(client, settings).delete(schedule.name)).rejects.toThrow('AccessDeniedException');
+    await expect(new EventBridgeReminderScheduler(client, settings).delete(schedule.name)).rejects.toThrow(
+      'AccessDeniedException',
+    );
   });
 
   // ADR 0007: a small real-AWS suite, skipped unless configured (BOOKING_TEST_SCHEDULER_GROUP, _TARGET_ARN and
   // _ROLE_ARN and _DLQ_ARN, with AWS credentials and region in the environment). Creates, moves and deletes a schedule a year ahead, so
   // one left behind by a failed run never fires during the run's lifetime.
-  const configured = process.env.BOOKING_TEST_SCHEDULER_GROUP && process.env.BOOKING_TEST_SCHEDULER_TARGET_ARN
-    && process.env.BOOKING_TEST_SCHEDULER_ROLE_ARN && process.env.BOOKING_TEST_SCHEDULER_DLQ_ARN;
+  const configured =
+    process.env.BOOKING_TEST_SCHEDULER_GROUP &&
+    process.env.BOOKING_TEST_SCHEDULER_TARGET_ARN &&
+    process.env.BOOKING_TEST_SCHEDULER_ROLE_ARN &&
+    process.env.BOOKING_TEST_SCHEDULER_DLQ_ARN;
   (configured ? it : it.skip)('[RealAws] creates, moves and deletes a schedule', async () => {
     const real = new EventBridgeReminderScheduler(new SchedulerClient({}), {
       groupName: process.env.BOOKING_TEST_SCHEDULER_GROUP!,

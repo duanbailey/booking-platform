@@ -4,7 +4,12 @@ import { formatDuration, formatMinutes, formatRange } from "@/shared/lib/time";
 import type { BookingNames } from "./model";
 
 export {
-  insideCancellationWindow, loadBookingNames, loadBookingWithNames, noNames, type BookingNames, type BookingWithNames,
+  insideCancellationWindow,
+  loadBookingNames,
+  loadBookingWithNames,
+  noNames,
+  type BookingNames,
+  type BookingWithNames,
 } from "./model";
 
 // How a customer's booking is shown (T37, specs/09-ui.md "My bookings"): service, staff and business, the time in
@@ -40,7 +45,11 @@ export function BookingSummary({ booking, names, myZone }: SummaryProps) {
       {myZone !== zone && <p>Your time: {formatRange(booking.startUtc, booking.endUtc, myZone)}</p>}
       <p>Duration: {formatDuration(booking.startUtc, booking.endUtc)}</p>
       {booking.status === "Cancelled" && (
-        <p>{booking.cancellationReason === "CustomerCancelled" ? "Cancelled by you" : `Cancelled by ${business?.name ?? "the business"}`}</p>
+        <p>
+          {booking.cancellationReason === "CustomerCancelled"
+            ? "Cancelled by you"
+            : `Cancelled by ${business?.name ?? "the business"}`}
+        </p>
       )}
     </>
   );

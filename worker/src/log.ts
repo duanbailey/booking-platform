@@ -11,8 +11,10 @@ export interface Logger {
 }
 
 export function jsonLogger(write: (line: string) => void = (line) => process.stdout.write(line + '\n')): Logger {
-  const entry = (level: string) => (message: string, fields: LogFields = {}) =>
-    write(JSON.stringify({ time: new Date().toISOString(), level, message, ...fields }));
+  const entry =
+    (level: string) =>
+    (message: string, fields: LogFields = {}) =>
+      write(JSON.stringify({ time: new Date().toISOString(), level, message, ...fields }));
   return { info: entry('info'), warn: entry('warn'), error: entry('error') };
 }
 
@@ -27,7 +29,11 @@ export function withFields(log: Logger, fields: LogFields): Logger {
 
 /** An error's name and message, for the notifications table, never its stack or cause. */
 export function describeError(error: unknown): string {
-  return error instanceof Error ? (error.name && error.name !== 'Error' ? `${error.name}: ${error.message}` : error.message) : String(error);
+  return error instanceof Error
+    ? error.name && error.name !== 'Error'
+      ? `${error.name}: ${error.message}`
+      : error.message
+    : String(error);
 }
 
 /**

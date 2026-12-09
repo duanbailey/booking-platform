@@ -38,18 +38,31 @@ describe('invite and account emails', () => {
     return match[1];
   }
 
-  const accessGranted = (w: BookingWorld, fields: { userId: string; role: 'Owner' | 'Staff'; inviteId: string | null }) =>
-    envelope('AccessGranted', { userId: fields.userId, businessId: w.businessId, role: fields.role, inviteId: fields.inviteId, grantedByUserId: w.ownerUser });
+  const accessGranted = (
+    w: BookingWorld,
+    fields: { userId: string; role: 'Owner' | 'Staff'; inviteId: string | null },
+  ) =>
+    envelope('AccessGranted', {
+      userId: fields.userId,
+      businessId: w.businessId,
+      role: fields.role,
+      inviteId: fields.inviteId,
+      grantedByUserId: w.ownerUser,
+    });
 
   /** A user with no password yet, in New York, and an invite for them. */
   async function invitee(w: BookingWorld, fields: { createdAt?: string; usedAt?: string; id?: string } = {}) {
-    const userId = await insertUser(pool, { name: 'Ivy Invitee', email: `ivy-${w.tag}@example.test`, timeZone: 'America/New_York' });
+    const userId = await insertUser(pool, {
+      name: 'Ivy Invitee',
+      email: `ivy-${w.tag}@example.test`,
+      timeZone: 'America/New_York',
+    });
     const inviteId = await insertInvite(pool, { userId, createdBy: w.ownerUser, ...fields });
     return { userId, inviteId };
   }
 
   describe('AccessGranted with an invite', () => {
-    it('emails an owner a set-password link, storing only the token\'s hash and a 7-day expiry', async () => {
+    it("emails an owner a set-password link, storing only the token's hash and a 7-day expiry", async () => {
       const w = await world();
       const { userId, inviteId } = await invitee(w);
       const event = accessGranted(w, { userId, role: 'Owner', inviteId });
@@ -62,17 +75,19 @@ describe('invite and account emails', () => {
       expect(mail.subject).toBe('Bookly: set your password to manage Cut & Dry');
       const token = tokenIn(mail.text, 'accept-invite');
       expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/); // 32 random bytes, base64url without padding
-      expect(mail.text).toBe([
-        'Hello Ivy Invitee,',
-        '',
-        'You are now the owner of Cut & Dry on Bookly. Set your password to get started:',
-        '',
-        `https://app.example.test/accept-invite?token=${token}`,
-        '',
-        'This link works once and expires on Friday 27 November 2026, 05:00 America/New_York (UTC-05:00).',
-        'If it has expired, ask for a new invite.',
-        '',
-      ].join('\n'));
+      expect(mail.text).toBe(
+        [
+          'Hello Ivy Invitee,',
+          '',
+          'You are now the owner of Cut & Dry on Bookly. Set your password to get started:',
+          '',
+          `https://app.example.test/accept-invite?token=${token}`,
+          '',
+          'This link works once and expires on Friday 27 November 2026, 05:00 America/New_York (UTC-05:00).',
+          'If it has expired, ask for a new invite.',
+          '',
+        ].join('\n'),
+      );
       const row = await linkRow('user_invites', inviteId);
       expect(row.token_hash).toBe(sha256(token));
       expect(row.expires_at!.toISOString()).toBe('2026-11-27T10:00:00.000Z');
@@ -87,7 +102,9 @@ describe('invite and account emails', () => {
       await run(w, accessGranted(w, { userId, role: 'Staff', inviteId }));
 
       expect(w.email.sent[0].subject).toBe('Bookly: set your password to join Cut & Dry');
-      expect(w.email.sent[0].text).toContain('You have been added as staff at Cut & Dry on Bookly. Set your password to get started:');
+      expect(w.email.sent[0].text).toContain(
+        'You have been added as staff at Cut & Dry on Bookly. Set your password to get started:',
+      );
     });
 
     it('a redelivered event after the email was sent changes nothing, so the emailed link keeps working', async () => {
@@ -139,7 +156,9 @@ describe('invite and account emails', () => {
         expect(w.email.sent).toHaveLength(0);
         expect((await linkRow('user_invites', inviteId)).token_hash).toBeNull();
         expect(await notificationsFor(pool, event.eventId)).toHaveLength(0);
-        expect(w.log.entries).toContainEqual(expect.objectContaining({ level: 'info', message: 'Link skipped', reason, linkId: inviteId }));
+        expect(w.log.entries).toContainEqual(
+          expect.objectContaining({ level: 'info', message: 'Link skipped', reason, linkId: inviteId }),
+        );
       }
 
       it('when it is used', async () => {
@@ -169,7 +188,11 @@ describe('invite and account emails', () => {
     it('sends the newest invite when an older one has the same created_at and a smaller id', async () => {
       const w = await world();
       const { userId } = await invitee(w, { id: `00000000-0000-4000-8000-${w.tag}0000` });
-      const newest = await insertInvite(pool, { userId, createdBy: w.ownerUser, id: `ffffffff-ffff-4fff-8fff-${w.tag}ffff` });
+      const newest = await insertInvite(pool, {
+        userId,
+        createdBy: w.ownerUser,
+        id: `ffffffff-ffff-4fff-8fff-${w.tag}ffff`,
+      });
 
       await run(w, accessGranted(w, { userId, role: 'Staff', inviteId: newest }));
 
@@ -180,7 +203,9 @@ describe('invite and account emails', () => {
       const w = await world();
       const { userId } = await invitee(w);
 
-      await expect(run(w, accessGranted(w, { userId, role: 'Staff', inviteId: randomUUID() }))).rejects.toBeInstanceOf(MissingRecordError);
+      await expect(run(w, accessGranted(w, { userId, role: 'Staff', inviteId: randomUUID() }))).rejects.toBeInstanceOf(
+        MissingRecordError,
+      );
       expect(w.email.sent).toHaveLength(0);
     });
   });
@@ -194,14 +219,16 @@ describe('invite and account emails', () => {
 
       expect(w.email.sent).toHaveLength(1);
       expect(w.email.sent[0].subject).toBe('Bookly: you now own Cut & Dry');
-      expect(w.email.sent[0].text).toBe([
-        'Hello Kim Staff,',
-        '',
-        'You are now the owner of Cut & Dry on Bookly. Log in with your existing account:',
-        '',
-        'https://app.example.test',
-        '',
-      ].join('\n'));
+      expect(w.email.sent[0].text).toBe(
+        [
+          'Hello Kim Staff,',
+          '',
+          'You are now the owner of Cut & Dry on Bookly. Log in with your existing account:',
+          '',
+          'https://app.example.test',
+          '',
+        ].join('\n'),
+      );
       const notes = await notificationsFor(pool, event.eventId);
       expect(notes.map((n) => n.kind)).toEqual(['AccessGranted']);
     });
@@ -212,14 +239,17 @@ describe('invite and account emails', () => {
       await run(w, accessGranted(w, { userId: w.kimUser, role: 'Staff', inviteId: null }));
 
       expect(w.email.sent[0].subject).toBe('Bookly: you have been added as staff at Cut & Dry');
-      expect(w.email.sent[0].text).toContain('You have been added as staff at Cut & Dry on Bookly. Log in with your existing account:');
+      expect(w.email.sent[0].text).toContain(
+        'You have been added as staff at Cut & Dry on Bookly. Log in with your existing account:',
+      );
     });
   });
 
   describe('PasswordResetRequested', () => {
-    const resetRequested = (userId: string, passwordResetId: string) => envelope('PasswordResetRequested', { userId, passwordResetId });
+    const resetRequested = (userId: string, passwordResetId: string) =>
+      envelope('PasswordResetRequested', { userId, passwordResetId });
 
-    it('emails a recovery link, storing only the token\'s hash and a 1-hour expiry', async () => {
+    it("emails a recovery link, storing only the token's hash and a 1-hour expiry", async () => {
       const w = await world();
       const resetId = await insertPasswordReset(pool, { userId: w.customer });
       const event = resetRequested(w.customer, resetId);
@@ -229,17 +259,19 @@ describe('invite and account emails', () => {
       const [mail] = w.email.sent;
       expect(mail.subject).toBe('Bookly: reset your password');
       const token = tokenIn(mail.text, 'reset-password');
-      expect(mail.text).toBe([
-        'Hello Ann Customer,',
-        '',
-        'Someone asked to reset the password for your Bookly account. To choose a new password, follow this link:',
-        '',
-        `https://app.example.test/reset-password?token=${token}`,
-        '',
-        'This link works once and expires on Friday 20 November 2026, 11:00 Europe/London (UTC+00:00).',
-        'If you did not ask for this, ignore this email; your password stays the same.',
-        '',
-      ].join('\n'));
+      expect(mail.text).toBe(
+        [
+          'Hello Ann Customer,',
+          '',
+          'Someone asked to reset the password for your Bookly account. To choose a new password, follow this link:',
+          '',
+          `https://app.example.test/reset-password?token=${token}`,
+          '',
+          'This link works once and expires on Friday 20 November 2026, 11:00 Europe/London (UTC+00:00).',
+          'If you did not ask for this, ignore this email; your password stays the same.',
+          '',
+        ].join('\n'),
+      );
       const row = await linkRow('password_resets', resetId);
       expect(row.token_hash).toBe(sha256(token));
       expect(row.expires_at!.toISOString()).toBe('2026-11-20T11:00:00.000Z');
@@ -269,7 +301,11 @@ describe('invite and account emails', () => {
       ['Superseded', {}, true],
     ] as const)('skips a link that is %s (decided 2026-11-24)', async (reason, fields, addNewer) => {
       const w = await world();
-      const resetId = await insertPasswordReset(pool, { userId: w.customer, createdAt: '2026-11-20T09:00:00Z', ...fields });
+      const resetId = await insertPasswordReset(pool, {
+        userId: w.customer,
+        createdAt: '2026-11-20T09:00:00Z',
+        ...fields,
+      });
       if (addNewer) await insertPasswordReset(pool, { userId: w.customer, createdAt: '2026-11-20T09:06:00Z' });
       const event = resetRequested(w.customer, resetId);
 
@@ -278,7 +314,9 @@ describe('invite and account emails', () => {
       expect(w.email.sent).toHaveLength(0);
       expect((await linkRow('password_resets', resetId)).token_hash).toBeNull();
       expect(await notificationsFor(pool, event.eventId)).toHaveLength(0);
-      expect(w.log.entries).toContainEqual(expect.objectContaining({ message: 'Link skipped', reason, linkId: resetId }));
+      expect(w.log.entries).toContainEqual(
+        expect.objectContaining({ message: 'Link skipped', reason, linkId: resetId }),
+      );
     });
   });
 
@@ -294,14 +332,16 @@ describe('invite and account emails', () => {
 
       const [mail] = w.email.sent;
       expect(mail.subject).toBe('Bookly: your password was changed');
-      expect(mail.text).toBe([
-        'Hello Ann Customer,',
-        '',
-        `Your Bookly password was changed on Friday 20 November 2026, 10:00 Europe/London (UTC+00:00), ${how}`,
-        '',
-        'If this was not you, reset your password at https://app.example.test/forgot-password',
-        '',
-      ].join('\n'));
+      expect(mail.text).toBe(
+        [
+          'Hello Ann Customer,',
+          '',
+          `Your Bookly password was changed on Friday 20 November 2026, 10:00 Europe/London (UTC+00:00), ${how}`,
+          '',
+          'If this was not you, reset your password at https://app.example.test/forgot-password',
+          '',
+        ].join('\n'),
+      );
       const notes = await notificationsFor(pool, event.eventId);
       expect(notes.map((n) => n.kind)).toEqual(['PasswordChanged']);
     });

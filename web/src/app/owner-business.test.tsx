@@ -42,10 +42,16 @@ describe("home", () => {
     renderApp("/home");
 
     const section = (await screen.findByRole("heading", { level: 2, name: "Owner" })).closest("section")!;
-    const links = within(section).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")]);
+    const links = within(section)
+      .getAllByRole("link")
+      .map((l) => [l.textContent, l.getAttribute("href")]);
     expect(links).toEqual([
-      ["Your business page", "/b/b1"], ["Business settings", "/business"], ["Time zone", "/business/time-zone"],
-      ["Services", "/business/services"], ["Staff", "/business/staff"], ["All bookings", "/manage/b1/bookings"],
+      ["Your business page", "/b/b1"],
+      ["Business settings", "/business"],
+      ["Time zone", "/business/time-zone"],
+      ["Services", "/business/services"],
+      ["Staff", "/business/staff"],
+      ["All bookings", "/manage/b1/bookings"],
       ["Book for a customer", "/manage/b1/book"],
     ]);
   });
@@ -87,7 +93,9 @@ describe("business settings", () => {
   });
 
   it("shows the API's field errors next to the fields", async () => {
-    ownerApi({ [SETTINGS]: [apiError(400, "ValidationFailed", { fields: { slotStepMinutes: "Must be between 1 and 1440." } })] });
+    ownerApi({
+      [SETTINGS]: [apiError(400, "ValidationFailed", { fields: { slotStepMinutes: "Must be between 1 and 1440." } })],
+    });
     renderApp("/business");
     const user = userEvent.setup();
     const step = await screen.findByLabelText("Slot step (minutes)");
@@ -119,7 +127,12 @@ describe("business settings", () => {
   it("says so when the browser refuses to copy", async () => {
     const user = userEvent.setup();
     Object.defineProperty(navigator, "clipboard", {
-      configurable: true, value: { writeText: vi.fn(async () => { throw new Error("denied"); }) },
+      configurable: true,
+      value: {
+        writeText: vi.fn(async () => {
+          throw new Error("denied");
+        }),
+      },
     });
     ownerApi();
     renderApp("/business");
@@ -147,9 +160,20 @@ describe("business settings", () => {
 
 describe("time zone", () => {
   const london = { ...business, timeZone: "Europe/London" };
-  const change = (id: string, from: string, to: string, changedAt: string, changedBy = "u1") =>
-    ({ id, businessId: "b1", oldTimeZone: from, newTimeZone: to, changedBy, changedAt });
-  const affected = (id: string, startUtc: string, endUtc: string, staffId = "s2") => ({ bookingId: id, staffId, startUtc, endUtc });
+  const change = (id: string, from: string, to: string, changedAt: string, changedBy = "u1") => ({
+    id,
+    businessId: "b1",
+    oldTimeZone: from,
+    newTimeZone: to,
+    changedBy,
+    changedAt,
+  });
+  const affected = (id: string, startUtc: string, endUtc: string, staffId = "s2") => ({
+    bookingId: id,
+    staffId,
+    startUtc,
+    endUtc,
+  });
 
   async function chooseLondon() {
     const user = userEvent.setup();
@@ -171,11 +195,13 @@ describe("time zone", () => {
     await chooseLondon();
 
     expect(await findStatus()).toHaveTextContent(
-      "The time zone is now Europe/London. Customers whose bookings now fall at a different local time have been told.");
+      "The time zone is now Europe/London. Customers whose bookings now fall at a different local time have been told.",
+    );
     expect(api.calls(TZ_CHANGE)[0]!.body).toEqual({ timeZone: "Europe/London" });
     expect(await screen.findByText("Current time zone: Europe/London")).toBeInTheDocument();
     expect(screen.getByRole("listitem")).toHaveTextContent(
-      "Monday 30 November 2026, 12:00 Europe/London (UTC+00:00): America/New_York to Europe/London, by you");
+      "Monday 30 November 2026, 12:00 Europe/London (UTC+00:00): America/New_York to Europe/London, by you",
+    );
   });
 
   it("says the zone is already set without calling the API", async () => {
@@ -204,20 +230,28 @@ describe("time zone", () => {
       name: "Changing the time zone to Europe/London cancels these bookings, which would fall outside availability:",
     });
     expect(within(confirm).getByRole("listitem")).toHaveTextContent(
-      "Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00) "
-      + "(Tuesday 1 December 2026, 14:00-15:00 Europe/London (UTC+00:00)) with Sam Staff");
+      "Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00) " +
+        "(Tuesday 1 December 2026, 14:00-15:00 Europe/London (UTC+00:00)) with Sam Staff",
+    );
     expect(confirm).toHaveTextContent("Their customers and staff will be told.");
     expect(confirm).not.toHaveTextContent("The list has changed");
     await user.click(within(confirm).getByRole("button", { name: "Change and cancel 1 booking" }));
 
     expect(await findStatus()).toHaveTextContent("The time zone is now Europe/London.");
-    expect(api.calls(TZ_CHANGE)[1]!.body).toEqual({ timeZone: "Europe/London", confirm: { affectedBookingIds: ["bk1"] } });
+    expect(api.calls(TZ_CHANGE)[1]!.body).toEqual({
+      timeZone: "Europe/London",
+      confirm: { affectedBookingIds: ["bk1"] },
+    });
   });
 
   it("R6: changes nothing when the owner keeps the current zone", async () => {
     const api = ownerApi({
       [TZ_HISTORY]: [always(() => page([]))],
-      [TZ_CHANGE]: [apiError(409, "ConfirmationRequired", { affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")] })],
+      [TZ_CHANGE]: [
+        apiError(409, "ConfirmationRequired", {
+          affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")],
+        }),
+      ],
     });
     renderApp("/business/time-zone");
     const user = await chooseLondon();
@@ -234,8 +268,10 @@ describe("time zone", () => {
     const b = affected("bk2", "2026-12-02T14:00:00Z", "2026-12-02T15:00:00Z", "s1");
     const api = ownerApi({
       [TZ_HISTORY]: [always(() => page([]))],
-      [TZ_CHANGE]: [apiError(409, "ConfirmationRequired", { affectedBookings: [a] }),
-        apiError(409, "ConfirmationRequired", { affectedBookings: [a, b] })],
+      [TZ_CHANGE]: [
+        apiError(409, "ConfirmationRequired", { affectedBookings: [a] }),
+        apiError(409, "ConfirmationRequired", { affectedBookings: [a, b] }),
+      ],
     });
     renderApp("/business/time-zone");
     const user = await chooseLondon();
@@ -244,31 +280,44 @@ describe("time zone", () => {
     expect(await screen.findByText("The list has changed since you last looked.")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Change and cancel 2 bookings" })).toBeInTheDocument();
-    expect(api.calls(TZ_CHANGE)[1]!.body).toEqual({ timeZone: "Europe/London", confirm: { affectedBookingIds: ["bk1"] } });
+    expect(api.calls(TZ_CHANGE)[1]!.body).toEqual({
+      timeZone: "Europe/London",
+      confirm: { affectedBookingIds: ["bk1"] },
+    });
   });
 
   it("lists past changes newest first, marking the viewer's own, with Show more", async () => {
     ownerApi({
-      [TZ_HISTORY]: [always(() => page([change("c2", "America/Chicago", "America/New_York", "2026-11-23T14:00:00Z")], "n2"))],
-      [`${TZ_HISTORY}&cursor=n2`]: [page([change("c1", "America/New_York", "America/Chicago", "2026-11-20T14:00:00Z", "u7")])],
+      [TZ_HISTORY]: [
+        always(() => page([change("c2", "America/Chicago", "America/New_York", "2026-11-23T14:00:00Z")], "n2")),
+      ],
+      [`${TZ_HISTORY}&cursor=n2`]: [
+        page([change("c1", "America/New_York", "America/Chicago", "2026-11-20T14:00:00Z", "u7")]),
+      ],
     });
     renderApp("/business/time-zone");
     const user = userEvent.setup();
 
     expect(await screen.findByRole("listitem")).toHaveTextContent(
-      "Monday 23 November 2026, 09:00 America/New_York (UTC-05:00): America/Chicago to America/New_York, by you");
+      "Monday 23 November 2026, 09:00 America/New_York (UTC-05:00): America/Chicago to America/New_York, by you",
+    );
     await user.click(screen.getByRole("button", { name: "Show more" }));
 
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
     expect(screen.getAllByRole("listitem")[1]).toHaveTextContent(
-      "Friday 20 November 2026, 09:00 America/New_York (UTC-05:00): America/New_York to America/Chicago");
+      "Friday 20 November 2026, 09:00 America/New_York (UTC-05:00): America/New_York to America/Chicago",
+    );
     expect(screen.getAllByRole("listitem")[1]).not.toHaveTextContent("by you");
   });
 
   it("has no accessibility violations, with the confirmation open", async () => {
     ownerApi({
       [TZ_HISTORY]: [always(() => page([change("c1", "America/Chicago", "America/New_York", "2026-11-23T14:00:00Z")]))],
-      [TZ_CHANGE]: [apiError(409, "ConfirmationRequired", { affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")] })],
+      [TZ_CHANGE]: [
+        apiError(409, "ConfirmationRequired", {
+          affectedBookings: [affected("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")],
+        }),
+      ],
     });
     const { container } = renderApp("/business/time-zone");
     await chooseLondon();
@@ -301,8 +350,16 @@ describe("services", () => {
   });
 
   it("adds a service and goes back to the list, saying staff must be assigned", async () => {
-    const beard = { ...haircut, id: "svc2", name: "Beard trim", description: "Shape and trim.", durationMinutes: 45,
-      bufferBeforeMinutes: 0, bufferAfterMinutes: 5, price: "30.00" };
+    const beard = {
+      ...haircut,
+      id: "svc2",
+      name: "Beard trim",
+      description: "Shape and trim.",
+      durationMinutes: 45,
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 5,
+      price: "30.00",
+    };
     const api = ownerApi({
       [SERVICES]: [always(() => page([beard, haircut]))],
       [CREATE_SERVICE]: [json(201, beard)],
@@ -323,16 +380,23 @@ describe("services", () => {
     await user.click(screen.getByRole("button", { name: "Add service" }));
 
     expect(await findStatus()).toHaveTextContent(
-      "Beard trim has been added. Customers can book it once staff are assigned to it.");
+      "Beard trim has been added. Customers can book it once staff are assigned to it.",
+    );
     expect(url()).toBe("/business/services");
     expect(api.calls(CREATE_SERVICE)[0]!.body).toEqual({
-      name: "Beard trim", description: "Shape and trim.", durationMinutes: 45, bufferBeforeMinutes: 0,
-      bufferAfterMinutes: 5, price: "30.00",
+      name: "Beard trim",
+      description: "Shape and trim.",
+      durationMinutes: 45,
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 5,
+      price: "30.00",
     });
   });
 
   it("leaves out an empty description when adding", async () => {
-    const api = ownerApi({ [CREATE_SERVICE]: [apiError(400, "ValidationFailed", { fields: { durationMinutes: "Is required." } })] });
+    const api = ownerApi({
+      [CREATE_SERVICE]: [apiError(400, "ValidationFailed", { fields: { durationMinutes: "Is required." } })],
+    });
     renderApp("/business/services/new");
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Name"), "Beard trim");

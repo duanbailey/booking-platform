@@ -66,7 +66,11 @@ export async function apiFetch<T = unknown>(path: ApiPath, request: ApiRequest =
   } catch (cause) {
     if (request.signal?.aborted) throw cause;
     throw new ApiError({
-      status: 0, code: "NetworkError", message: "No response from the server.", rule: null, details: {},
+      status: 0,
+      code: "NetworkError",
+      message: "No response from the server.",
+      rule: null,
+      details: {},
       correlationId: undefined,
     });
   }
@@ -84,8 +88,12 @@ async function toApiError(response: Response): Promise<ApiError> {
   const body = await readErrorBody(response);
   if (body) {
     return new ApiError({
-      status: response.status, code: body.code, message: body.message, rule: body.rule ?? null,
-      details: (body.details ?? {}) as Record<string, unknown>, correlationId,
+      status: response.status,
+      code: body.code,
+      message: body.message,
+      rule: body.rule ?? null,
+      details: (body.details ?? {}) as Record<string, unknown>,
+      correlationId,
     });
   }
   // Not the shared Error shape, e.g. an HTML page from a proxy (specs/09-ui.md "Errors").
@@ -103,8 +111,12 @@ async function readErrorBody(response: Response): Promise<ErrorBody | undefined>
   if (!response.headers.get("Content-Type")?.includes("json")) return undefined;
   try {
     const body: unknown = await response.json();
-    if (body && typeof body === "object" && typeof (body as ErrorBody).code === "string"
-      && typeof (body as ErrorBody).message === "string") {
+    if (
+      body &&
+      typeof body === "object" &&
+      typeof (body as ErrorBody).code === "string" &&
+      typeof (body as ErrorBody).message === "string"
+    ) {
       return body as ErrorBody;
     }
   } catch {

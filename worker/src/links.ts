@@ -21,15 +21,26 @@ export class LinkStore {
     if (!row) throw new MissingRecordError(`${table} row ${id} not found.`);
     if (row.used_at !== null) return 'Used';
     const [newest] = await this.pool.query<RowDataPacket[]>(
-      `SELECT id FROM ${table} WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 1`, [row.user_id]);
+      `SELECT id FROM ${table} WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 1`,
+      [row.user_id],
+    );
     return newest[0].id === id ? null : 'Superseded';
   }
 
   /** Makes a new token for the row, replacing any earlier one, and returns it with its expiry (now + validFor). */
-  async issueToken(table: LinkTable, id: string, now: Date, validForMs: number): Promise<{ token: string; expiresAt: Date }> {
+  async issueToken(
+    table: LinkTable,
+    id: string,
+    now: Date,
+    validForMs: number,
+  ): Promise<{ token: string; expiresAt: Date }> {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(now.getTime() + validForMs);
-    await this.pool.query(`UPDATE ${table} SET token_hash = ?, expires_at = ? WHERE id = ?`, [tokenHash(token), expiresAt, id]);
+    await this.pool.query(`UPDATE ${table} SET token_hash = ?, expires_at = ? WHERE id = ?`, [
+      tokenHash(token),
+      expiresAt,
+      id,
+    ]);
     return { token, expiresAt };
   }
 }

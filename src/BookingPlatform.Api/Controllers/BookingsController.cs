@@ -177,15 +177,30 @@ public sealed class BookingsController(
             : business.OwnerUserId == callerId ? ActorRole.Owner : ActorRole.Staff;
         var booking = new Booking
         {
-            Id = Guid.NewGuid(), StaffId = staffId, ServiceId = serviceId, CustomerId = customerId,
-            StartUtc = slot.StartUtc, EndUtc = slot.EndUtc, BlockedStartUtc = blocked.Start, BlockedEndUtc = blocked.End,
-            Status = BookingStatus.Confirmed, CreatedAt = now, Version = 1,
+            Id = Guid.NewGuid(),
+            StaffId = staffId,
+            ServiceId = serviceId,
+            CustomerId = customerId,
+            StartUtc = slot.StartUtc,
+            EndUtc = slot.EndUtc,
+            BlockedStartUtc = blocked.Start,
+            BlockedEndUtc = blocked.End,
+            Status = BookingStatus.Confirmed,
+            CreatedAt = now,
+            Version = 1,
         };
         db.Bookings.Add(booking);
         db.BookingHistory.Add(new BookingHistory
         {
-            Id = Guid.NewGuid(), BookingId = booking.Id, Type = BookingHistoryType.Created, ActorUserId = callerId, ActorRole = role,
-            At = now, StaffId = staffId, StartUtc = booking.StartUtc, EndUtc = booking.EndUtc,
+            Id = Guid.NewGuid(),
+            BookingId = booking.Id,
+            Type = BookingHistoryType.Created,
+            ActorUserId = callerId,
+            ActorRole = role,
+            At = now,
+            StaffId = staffId,
+            StartUtc = booking.StartUtc,
+            EndUtc = booking.EndUtc,
             MinimumNoticeOverridden = insideNotice, // R3: recorded only when the override was used
         });
         outbox.Add(new BookingCreated(booking.Id, booking.Version, business.Id, business.TimeZone, serviceId, customerId,
@@ -209,8 +224,11 @@ public sealed class BookingsController(
             }
             db.IdempotencyKeys.Add(new IdempotencyRecord
             {
-                UserId = callerId, IdempotencyKey = idempotency.Key, RequestHash = idempotency.RequestHash,
-                BookingId = booking.Id, CreatedAt = now,
+                UserId = callerId,
+                IdempotencyKey = idempotency.Key,
+                RequestHash = idempotency.RequestHash,
+                BookingId = booking.Id,
+                CreatedAt = now,
             });
         }
         await db.SaveChangesAsync(ct);

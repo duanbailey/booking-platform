@@ -26,10 +26,16 @@ const later = booking("bk1", "2026-12-02T15:00:00Z", "2026-12-02T16:00:00Z");
 const soon = booking("bk1", "2026-11-30T19:00:00Z", "2026-11-30T20:00:00Z");
 // Exactly 24 hours away: cancelling is still allowed (R4, inclusive).
 const edge = booking("bk1", "2026-12-01T12:00:00Z", "2026-12-01T13:00:00Z");
-const cancelledByBusiness = booking("bk2", "2026-12-03T15:00:00Z", "2026-12-03T16:00:00Z",
-  { status: "Cancelled", cancelledAt: "2026-11-29T10:00:00Z", cancellationReason: "TimeOff" });
-const cancelledByMe = booking("bk3", "2026-12-04T15:00:00Z", "2026-12-04T16:00:00Z",
-  { status: "Cancelled", cancelledAt: "2026-11-29T10:00:00Z", cancellationReason: "CustomerCancelled" });
+const cancelledByBusiness = booking("bk2", "2026-12-03T15:00:00Z", "2026-12-03T16:00:00Z", {
+  status: "Cancelled",
+  cancelledAt: "2026-11-29T10:00:00Z",
+  cancellationReason: "TimeOff",
+});
+const cancelledByMe = booking("bk3", "2026-12-04T15:00:00Z", "2026-12-04T16:00:00Z", {
+  status: "Cancelled",
+  cancelledAt: "2026-11-29T10:00:00Z",
+  cancellationReason: "CustomerCancelled",
+});
 const oldWhen = "Wednesday 2 December 2026, 10:00-11:00 America/New_York (UTC-05:00)";
 
 function renderApp(path: string) {
@@ -72,8 +78,9 @@ describe("my bookings", () => {
     customerApi({ [UPCOMING]: [always(() => page([later]))] }, "Europe/London");
     renderApp("/bookings");
 
-    expect(await screen.findByRole("listitem"))
-      .toHaveTextContent("Your time: Wednesday 2 December 2026, 15:00-16:00 Europe/London (UTC+00:00)");
+    expect(await screen.findByRole("listitem")).toHaveTextContent(
+      "Your time: Wednesday 2 December 2026, 15:00-16:00 Europe/London (UTC+00:00)",
+    );
   });
 
   it("shows more bookings on request", async () => {
@@ -131,7 +138,10 @@ describe("my bookings", () => {
 describe("booking detail and cancel", () => {
   it("cancels after asking first, outside the window", async () => {
     const api = customerApi({
-      [DETAIL]: [json(200, later), always(() => json(200, { ...later, status: "Cancelled", cancellationReason: "CustomerCancelled" }))],
+      [DETAIL]: [
+        json(200, later),
+        always(() => json(200, { ...later, status: "Cancelled", cancellationReason: "CustomerCancelled" })),
+      ],
       [CANCEL]: [json(200, { ...later, status: "Cancelled", cancellationReason: "CustomerCancelled" })],
     });
     renderApp("/bookings/bk1");
@@ -169,9 +179,13 @@ describe("booking detail and cancel", () => {
 
     const message = await screen.findByText(/This booking starts within 24 hours/);
     expect(message).toHaveTextContent(
-      "This booking starts within 24 hours, so it can no longer be cancelled or rescheduled online. "
-      + "To cancel it, contact Cut & Dry. To change the time, book a new one.");
-    expect(within(message).getByRole("link", { name: "book a new one" })).toHaveAttribute("href", "/b/b1/services/svc1");
+      "This booking starts within 24 hours, so it can no longer be cancelled or rescheduled online. " +
+        "To cancel it, contact Cut & Dry. To change the time, book a new one.",
+    );
+    expect(within(message).getByRole("link", { name: "book a new one" })).toHaveAttribute(
+      "href",
+      "/b/b1/services/svc1",
+    );
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Reschedule" })).not.toBeInTheDocument();
   });
@@ -193,7 +207,8 @@ describe("booking detail and cancel", () => {
     await user.click(screen.getByRole("button", { name: "Cancel booking" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This booking starts within 24 hours, so it can no longer be cancelled or rescheduled online.");
+      "This booking starts within 24 hours, so it can no longer be cancelled or rescheduled online.",
+    );
   });
 
   it("says when the booking was already cancelled meanwhile", async () => {
@@ -262,14 +277,26 @@ describe("reschedule", () => {
   });
 
   it.each([
-    ["R7: SlotConflict", apiError(409, "SlotConflict", { staffId: "s1", startUtc: newSlot.startUtc, endUtc: newSlot.endUtc }),
-      "Sorry, that time was just taken: 10:00-11:00 with Olive Owner on Thursday 3 December 2026. Please choose another time."],
-    ["R3: MinimumNotice", apiError(422, "MinimumNotice", { minNoticeMinutes: 120 }),
-      "That time is too soon to book. Cut & Dry needs at least 2 hours' notice."],
-    ["R8: SlotUnavailable", apiError(422, "SlotUnavailable"), "That time is no longer available. Please choose another time."],
+    [
+      "R7: SlotConflict",
+      apiError(409, "SlotConflict", { staffId: "s1", startUtc: newSlot.startUtc, endUtc: newSlot.endUtc }),
+      "Sorry, that time was just taken: 10:00-11:00 with Olive Owner on Thursday 3 December 2026. Please choose another time.",
+    ],
+    [
+      "R3: MinimumNotice",
+      apiError(422, "MinimumNotice", { minNoticeMinutes: 120 }),
+      "That time is too soon to book. Cut & Dry needs at least 2 hours' notice.",
+    ],
+    [
+      "R8: SlotUnavailable",
+      apiError(422, "SlotUnavailable"),
+      "That time is no longer available. Please choose another time.",
+    ],
   ])("R5 %s: says why, that the booking keeps its slot, and reloads the slots", async (_name, refusal, message) => {
     const api = customerApi({
-      [DETAIL]: [always(() => json(200, later))], [STAFF_SLOTS]: [slotsAnswer], [RESCHEDULE]: [refusal],
+      [DETAIL]: [always(() => json(200, later))],
+      [STAFF_SLOTS]: [slotsAnswer],
+      [RESCHEDULE]: [refusal],
     });
     renderApp("/bookings/bk1/reschedule");
 
@@ -283,7 +310,8 @@ describe("reschedule", () => {
 
   it("R4: explains CancellationWindowPassed when the window closed meanwhile", async () => {
     customerApi({
-      [DETAIL]: [always(() => json(200, later))], [STAFF_SLOTS]: [slotsAnswer],
+      [DETAIL]: [always(() => json(200, later))],
+      [STAFF_SLOTS]: [slotsAnswer],
       [RESCHEDULE]: [apiError(422, "CancellationWindowPassed")],
     });
     renderApp("/bookings/bk1/reschedule");
@@ -291,7 +319,8 @@ describe("reschedule", () => {
     await pickAndMove();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This booking starts within 24 hours, so it can no longer be cancelled or rescheduled online.");
+      "This booking starts within 24 hours, so it can no longer be cancelled or rescheduled online.",
+    );
   });
 
   it("R4: inside the window, shows why instead of the slots", async () => {
@@ -330,14 +359,19 @@ describe("home", () => {
     const other = { ...business, id: "b2", name: "Afro Studio" };
     const api = customerApi({
       [KEYS.ALL_MY_BOOKINGS]: [page([later, cancelledByBusiness], "c2")],
-      [`${KEYS.ALL_MY_BOOKINGS}&cursor=c2`]: [page([booking("bk9", "2026-10-01T15:00:00Z", "2026-10-01T16:00:00Z", { businessId: "b2" })])],
+      [`${KEYS.ALL_MY_BOOKINGS}&cursor=c2`]: [
+        page([booking("bk9", "2026-10-01T15:00:00Z", "2026-10-01T16:00:00Z", { businessId: "b2" })]),
+      ],
       "GET /v1/businesses/b2": [json(200, other)],
     });
     renderApp("/home");
 
     const section = (await screen.findByRole("heading", { level: 2, name: "Customer" })).closest("section")!;
     const links = await within(section).findAllByRole("link", { name: /Studio|Dry/ });
-    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["Afro Studio", "/b/b2"], ["Cut & Dry", "/b/b1"]]);
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Afro Studio", "/b/b2"],
+      ["Cut & Dry", "/b/b1"],
+    ]);
     expect(within(section).getByRole("link", { name: "My bookings" })).toHaveAttribute("href", "/bookings");
     expect(api.calls("GET /v1/businesses/b1")).toHaveLength(1);
   });
@@ -347,6 +381,10 @@ describe("home", () => {
     renderApp("/home");
 
     const section = (await screen.findByRole("heading", { level: 2, name: "Customer" })).closest("section")!;
-    expect(within(section).getAllByRole("link").map((l) => l.textContent)).toEqual(["My bookings"]);
+    expect(
+      within(section)
+        .getAllByRole("link")
+        .map((l) => l.textContent),
+    ).toEqual(["My bookings"]);
   });
 });

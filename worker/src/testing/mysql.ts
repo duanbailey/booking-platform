@@ -43,17 +43,29 @@ export const WORKER_PASSWORD_VARIABLE = 'WORKER_TEST_DB_PASSWORD';
 export function workerCredentials(): { user: string; password: string } {
   const user = process.env[WORKER_USER_VARIABLE];
   const password = process.env[WORKER_PASSWORD_VARIABLE];
-  if (!user || !password) throw new Error(`${WORKER_USER_VARIABLE} is not set: run the tests through Jest's global setup.`);
+  if (!user || !password)
+    throw new Error(`${WORKER_USER_VARIABLE} is not set: run the tests through Jest's global setup.`);
   return { user, password };
 }
 
 /** A pool connected as the limited worker user; fixtures use testPool() (root) instead. */
 export function workerPool(): Pool {
-  return createPool({ ...serverSettings(), ...workerCredentials(), database: testDatabaseName(), timezone: 'Z', connectionLimit: 4 });
+  return createPool({
+    ...serverSettings(),
+    ...workerCredentials(),
+    database: testDatabaseName(),
+    timezone: 'Z',
+    connectionLimit: 4,
+  });
 }
 
 /** Applies db/worker-grants.sql to a new user for the database (T26). */
-export async function createWorkerUser(database: string, user: string, password: string, grantsSql: string): Promise<void> {
+export async function createWorkerUser(
+  database: string,
+  user: string,
+  password: string,
+  grantsSql: string,
+): Promise<void> {
   const connection = await createConnection({ ...serverSettings(), multipleStatements: true });
   try {
     await connection.query('CREATE USER ?@? IDENTIFIED BY ?', [user, '%', password]);
@@ -94,23 +106,37 @@ export async function dropDatabase(name: string): Promise<void> {
 }
 
 /** Inserts a user with a password hash, so tests can check the worker never reads it. */
-export async function insertUser(pool: Pool, fields: { name?: string; email?: string; timeZone?: string } = {}): Promise<string> {
+export async function insertUser(
+  pool: Pool,
+  fields: { name?: string; email?: string; timeZone?: string } = {},
+): Promise<string> {
   const id = randomUUID();
   await pool.query(
     'INSERT INTO users (id, email, password_hash, name, time_zone, created_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6))',
-    [id, fields.email ?? `${id}@example.test`, 'secret-hash-never-read', fields.name ?? 'Ann Example', fields.timeZone ?? 'Europe/London'],
+    [
+      id,
+      fields.email ?? `${id}@example.test`,
+      'secret-hash-never-read',
+      fields.name ?? 'Ann Example',
+      fields.timeZone ?? 'Europe/London',
+    ],
   );
   return id;
 }
 
 export async function notificationsFor(pool: Pool, eventId: string): Promise<RowDataPacket[]> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    'SELECT * FROM notifications WHERE event_id = ? ORDER BY recipient_user_id', [eventId]);
+    'SELECT * FROM notifications WHERE event_id = ? ORDER BY recipient_user_id',
+    [eventId],
+  );
   return rows;
 }
 
 /** Inserts a business owned by an existing user (T24 fixtures). */
-export async function insertBusiness(pool: Pool, fields: { ownerUserId: string; name?: string; timeZone?: string }): Promise<string> {
+export async function insertBusiness(
+  pool: Pool,
+  fields: { ownerUserId: string; name?: string; timeZone?: string },
+): Promise<string> {
   const id = randomUUID();
   await pool.query(
     'INSERT INTO businesses (id, name, owner_user_id, time_zone, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))',
@@ -130,7 +156,10 @@ export async function insertService(pool: Pool, fields: { businessId: string; na
 }
 
 /** Inserts a staff row; removed staff keep their row (specs/05-data-model.md). */
-export async function insertStaff(pool: Pool, fields: { businessId: string; userId: string; removed?: boolean }): Promise<string> {
+export async function insertStaff(
+  pool: Pool,
+  fields: { businessId: string; userId: string; removed?: boolean },
+): Promise<string> {
   const id = randomUUID();
   await pool.query(
     'INSERT INTO staff (id, user_id, business_id, removed_at, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))',
@@ -157,24 +186,37 @@ export async function insertBooking(
 
 /** Inserts an invite as the API does (no token yet), T26. */
 export async function insertInvite(
-  pool: Pool, fields: { userId: string; createdBy: string; createdAt?: string; usedAt?: string; id?: string },
+  pool: Pool,
+  fields: { userId: string; createdBy: string; createdAt?: string; usedAt?: string; id?: string },
 ): Promise<string> {
   const id = fields.id ?? randomUUID();
   await pool.query(
     'INSERT INTO user_invites (id, user_id, token_hash, expires_at, used_at, created_by, created_at) VALUES (?, ?, NULL, NULL, ?, ?, ?)',
-    [id, fields.userId, fields.usedAt ? new Date(fields.usedAt) : null, fields.createdBy, new Date(fields.createdAt ?? '2026-11-20T09:00:00Z')],
+    [
+      id,
+      fields.userId,
+      fields.usedAt ? new Date(fields.usedAt) : null,
+      fields.createdBy,
+      new Date(fields.createdAt ?? '2026-11-20T09:00:00Z'),
+    ],
   );
   return id;
 }
 
 /** Inserts a recovery link row as the API does (no token yet), T26. */
 export async function insertPasswordReset(
-  pool: Pool, fields: { userId: string; createdAt?: string; usedAt?: string; id?: string },
+  pool: Pool,
+  fields: { userId: string; createdAt?: string; usedAt?: string; id?: string },
 ): Promise<string> {
   const id = fields.id ?? randomUUID();
   await pool.query(
     'INSERT INTO password_resets (id, user_id, token_hash, expires_at, used_at, created_at) VALUES (?, ?, NULL, NULL, ?, ?)',
-    [id, fields.userId, fields.usedAt ? new Date(fields.usedAt) : null, new Date(fields.createdAt ?? '2026-11-20T09:00:00Z')],
+    [
+      id,
+      fields.userId,
+      fields.usedAt ? new Date(fields.usedAt) : null,
+      new Date(fields.createdAt ?? '2026-11-20T09:00:00Z'),
+    ],
   );
   return id;
 }

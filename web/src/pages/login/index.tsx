@@ -34,10 +34,19 @@ async function loginAction({ request }: ActionFunctionArgs): Promise<LoginAnswer
 }
 
 function LoginError({ error }: { error: ApiError }) {
-  if (error.code === "InvalidCredentials") return <Alert><p>The email or password is incorrect.</p></Alert>;
+  if (error.code === "InvalidCredentials")
+    return (
+      <Alert>
+        <p>The email or password is incorrect.</p>
+      </Alert>
+    );
   if (error.code === "ValidationFailed") {
     const body = fieldErrors(error).body;
-    return body ? <Alert><p>{body}</p></Alert> : null;
+    return body ? (
+      <Alert>
+        <p>{body}</p>
+      </Alert>
+    ) : null;
   }
   return <ErrorMessage error={error} />;
 }
@@ -57,12 +66,24 @@ function LoginPage() {
       {answer && <LoginError error={answer.error} />}
       <Form method="post" noValidate ref={form} className={styles.form}>
         <TextField label="Email" name="email" type="email" autoComplete="email" required error={fields.email} />
-        <TextField label="Password" name="password" type="password" autoComplete="current-password" required
-          error={fields.password} />
-        <button type="submit" disabled={submitting}>{submitting ? "Logging in…" : "Log in"}</button>
+        <TextField
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          error={fields.password}
+        />
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Logging in…" : "Log in"}
+        </button>
       </Form>
-      <p><Link to="/forgot-password">Forgot your password?</Link></p>
-      <p>No account yet? <Link to={withNext("/sign-up", next)}>Sign up</Link></p>
+      <p>
+        <Link to="/forgot-password">Forgot your password?</Link>
+      </p>
+      <p>
+        No account yet? <Link to={withNext("/sign-up", next)}>Sign up</Link>
+      </p>
     </Page>
   );
 }

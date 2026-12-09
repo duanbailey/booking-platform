@@ -138,9 +138,18 @@ public sealed class BookingChangesController(
             .SetProperty(b => b.Version, version));
         db.BookingHistory.Add(new BookingHistory
         {
-            Id = Guid.NewGuid(), BookingId = booking.Id, Type = BookingHistoryType.Rescheduled, ActorUserId = callerId, ActorRole = role,
-            At = now, StaffId = targetId, StartUtc = slot.StartUtc, EndUtc = slot.EndUtc,
-            PreviousStaffId = booking.StaffId, PreviousStartUtc = booking.StartUtc, PreviousEndUtc = booking.EndUtc,
+            Id = Guid.NewGuid(),
+            BookingId = booking.Id,
+            Type = BookingHistoryType.Rescheduled,
+            ActorUserId = callerId,
+            ActorRole = role,
+            At = now,
+            StaffId = targetId,
+            StartUtc = slot.StartUtc,
+            EndUtc = slot.EndUtc,
+            PreviousStaffId = booking.StaffId,
+            PreviousStartUtc = booking.StartUtc,
+            PreviousEndUtc = booking.EndUtc,
             MinimumNoticeOverridden = insideNotice, // R3: recorded only when the override was used
         });
         outbox.Add(new BookingRescheduled(booking.Id, version, current.Business.Id, current.Business.TimeZone, booking.ServiceId,

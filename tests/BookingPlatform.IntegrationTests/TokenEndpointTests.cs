@@ -161,26 +161,26 @@ public class TokenEndpointTests(FrozenClockApiFixture fixture) : IClassFixture<F
         switch (scenario)
         {
             case "register-email-taken":
-            {
-                var email = ApiFixture.NewEmail();
-                await fixture.RegisterAsync(email);
-                response = await client.PostJsonAsync("/v1/auth/register",
-                    new { name = "Ann Example", email, password = ApiFixture.Password, timeZone = "Europe/London" });
-                await Json.ErrorAsync(response, HttpStatusCode.Conflict, "EmailTaken");
-                break;
-            }
+                {
+                    var email = ApiFixture.NewEmail();
+                    await fixture.RegisterAsync(email);
+                    response = await client.PostJsonAsync("/v1/auth/register",
+                        new { name = "Ann Example", email, password = ApiFixture.Password, timeZone = "Europe/London" });
+                    await Json.ErrorAsync(response, HttpStatusCode.Conflict, "EmailTaken");
+                    break;
+                }
             case "register-invalid":
                 response = await client.PostJsonAsync("/v1/auth/register", new { name = "Ann Example" });
                 await Json.ErrorAsync(response, HttpStatusCode.BadRequest, "ValidationFailed");
                 break;
             case "change-password-wrong-current":
-            {
-                var (login, _) = await fixture.RegisterWithRefreshAsync();
-                response = await RefreshCookie.Client(fixture.Api, login.GetProperty("accessToken").GetString())
-                    .PostJsonAsync("/v1/auth/change-password", new { currentPassword = "wrong password", newPassword = "a new password" });
-                await Json.ErrorAsync(response, HttpStatusCode.UnprocessableEntity, "CurrentPasswordIncorrect");
-                break;
-            }
+                {
+                    var (login, _) = await fixture.RegisterWithRefreshAsync();
+                    response = await RefreshCookie.Client(fixture.Api, login.GetProperty("accessToken").GetString())
+                        .PostJsonAsync("/v1/auth/change-password", new { currentPassword = "wrong password", newPassword = "a new password" });
+                    await Json.ErrorAsync(response, HttpStatusCode.UnprocessableEntity, "CurrentPasswordIncorrect");
+                    break;
+                }
             case "change-password-no-access-token":
                 response = await client.PostJsonAsync("/v1/auth/change-password",
                     new { currentPassword = ApiFixture.Password, newPassword = "a new password" });

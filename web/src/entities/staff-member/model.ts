@@ -30,7 +30,8 @@ export async function loadStaffMember(staffId: string, signal: AbortSignal): Pro
     name = user!.name;
   } else if (user?.ownedBusinessId) {
     // getStaff answers 403 for a member of another business; to this owner that is someone else's page (not found).
-    const member = await session.authFetch<StaffDetails>(`/v1/staff/${encodeURIComponent(staffId)}`, { signal })
+    const member = await session
+      .authFetch<StaffDetails>(`/v1/staff/${encodeURIComponent(staffId)}`, { signal })
       .catch((error: unknown) => {
         throw error instanceof ApiError && error.code === "Forbidden" ? notFound() : error;
       });

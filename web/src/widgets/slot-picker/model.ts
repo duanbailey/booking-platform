@@ -21,15 +21,23 @@ export interface SlotRangeData {
  * the R3 override). A refused range is returned, not thrown, so the page can show it.
  */
 export async function loadSlotRange(
-  serviceId: string, business: Business, url: URL, signal: AbortSignal, staffId?: string, ignoreMinimumNotice = false,
+  serviceId: string,
+  business: Business,
+  url: URL,
+  signal: AbortSignal,
+  staffId?: string,
+  ignoreMinimumNotice = false,
 ): Promise<SlotRangeData> {
   const from = url.searchParams.get("from") || todayIn(business.timeZone);
   const to = url.searchParams.get("to") || addDays(from, 6);
-  const staff = (staffId ? `&staffId=${encodeURIComponent(staffId)}` : "") + (ignoreMinimumNotice ? "&ignoreMinimumNotice=true" : "");
+  const staff =
+    (staffId ? `&staffId=${encodeURIComponent(staffId)}` : "") +
+    (ignoreMinimumNotice ? "&ignoreMinimumNotice=true" : "");
   try {
     const answer = await session.authFetch<{ slots: Slot[] }>(
       `/v1/services/${encodeURIComponent(serviceId)}/slots?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${staff}`,
-      { signal });
+      { signal },
+    );
     return { from, to, slots: answer.slots, rangeError: null };
   } catch (error) {
     if (!(error instanceof ApiError) || !["RangeTooLong", "ValidationFailed"].includes(error.code)) throw error;
@@ -49,8 +57,10 @@ function notice(minutes: number): string {
 /** Why a picked slot was refused (R7, R3, R8), naming the requested slot for a conflict (specs/09-ui.md). */
 export function refusalMessage(refusal: ApiError, slot: Slot, business: Business, staffName: string): string {
   if (refusal.code === "SlotConflict") {
-    return `Sorry, that time was just taken: ${formatTimes(slot.startUtc, slot.endUtc, business.timeZone)} with `
-      + `${staffName} on ${formatDate(localDateOf(slot.startUtc, business.timeZone))}. Please choose another time.`;
+    return (
+      `Sorry, that time was just taken: ${formatTimes(slot.startUtc, slot.endUtc, business.timeZone)} with ` +
+      `${staffName} on ${formatDate(localDateOf(slot.startUtc, business.timeZone))}. Please choose another time.`
+    );
   }
   if (refusal.code === "MinimumNotice") {
     return `That time is too soon to book. ${business.name} needs at least ${notice(Number(refusal.details.minNoticeMinutes))}.`;

@@ -25,9 +25,13 @@ export async function slotsLoader({ params, request }: LoaderFunctionArgs): Prom
   const [business, service, staff] = await Promise.all([
     session.authFetch<Business>(`/v1/businesses/${businessId}`, { signal }),
     session.authFetch<ServiceDetail>(`/v1/services/${serviceId}`, { signal }),
-    allPages((cursor) => session.authFetch<Page<Staff>>(`/v1/businesses/${businessId}/staff${pageQuery(cursor)}`, { signal })),
+    allPages((cursor) =>
+      session.authFetch<Page<Staff>>(`/v1/businesses/${businessId}/staff${pageQuery(cursor)}`, { signal }),
+    ),
   ]);
-  const range = service.removedAt ? null : await loadSlotRange(params.serviceId ?? "", business, new URL(request.url), signal);
+  const range = service.removedAt
+    ? null
+    : await loadSlotRange(params.serviceId ?? "", business, new URL(request.url), signal);
   return { business, service, staffNames: Object.fromEntries(staff.map((s) => [s.staffId, s.name])), range };
 }
 

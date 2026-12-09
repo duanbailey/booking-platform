@@ -23,12 +23,18 @@ const dan = { userId: "u8", name: "Dan Diner", email: "dan@example.test", timeZo
 const sams = booking("bk2", "2026-12-02T15:00:00Z", "2026-12-02T16:00:00Z", { staffId: "s2", customer: dan });
 const SAMS_TIME = "Wednesday 2 December 2026, 10:00-11:00 America/New_York (UTC-05:00)";
 const created = {
-  type: "Created", at: "2026-11-28T15:00:00Z", actor: { role: "Owner", name: "Olive Owner", userId: "u1" },
-  minimumNoticeOverridden: true, slot: { staffId: "s2", startUtc: "2026-12-01T14:00:00Z", endUtc: "2026-12-01T15:00:00Z" },
+  type: "Created",
+  at: "2026-11-28T15:00:00Z",
+  actor: { role: "Owner", name: "Olive Owner", userId: "u1" },
+  minimumNoticeOverridden: true,
+  slot: { staffId: "s2", startUtc: "2026-12-01T14:00:00Z", endUtc: "2026-12-01T15:00:00Z" },
 };
 const moved = {
-  type: "Rescheduled", at: "2026-11-29T16:00:00Z", actor: { role: "Staff", name: "Sam Staff", userId: "u2" },
-  minimumNoticeOverridden: false, previousSlot: created.slot,
+  type: "Rescheduled",
+  at: "2026-11-29T16:00:00Z",
+  actor: { role: "Staff", name: "Sam Staff", userId: "u2" },
+  minimumNoticeOverridden: false,
+  previousSlot: created.slot,
   slot: { staffId: "s2", startUtc: "2026-12-02T15:00:00Z", endUtc: "2026-12-02T16:00:00Z" },
 };
 const samSlot = { staffId: "s2", startUtc: "2026-12-03T19:00:00Z", endUtc: "2026-12-03T20:00:00Z" };
@@ -70,7 +76,9 @@ describe("booking detail", () => {
     expect(screen.getByText("Haircut with Sam Staff")).toBeInTheDocument();
     expect(screen.getByText("Customer: Dan Diner (dan@example.test)")).toBeInTheDocument();
     expect(screen.getByText(`When: ${SAMS_TIME}`)).toBeInTheDocument();
-    expect(screen.getByText("Customer's time: Wednesday 2 December 2026, 15:00-16:00 Europe/London (UTC+00:00)")).toBeInTheDocument();
+    expect(
+      screen.getByText("Customer's time: Wednesday 2 December 2026, 15:00-16:00 Europe/London (UTC+00:00)"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Duration: 1 hour")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Your bookings" })).toHaveAttribute("href", "/manage/b1/bookings");
   });
@@ -81,9 +89,12 @@ describe("booking detail", () => {
 
     const items = within(await screen.findByRole("list", { name: "History" })).getAllByRole("listitem");
     expect(items[0]).toHaveTextContent(
-      "Saturday 28 November 2026, 10:00 America/New_York (UTC-05:00): Created by Olive Owner (owner), minimum notice overridden");
-    expect(items[1]).toHaveTextContent("Sunday 29 November 2026, 11:00 America/New_York (UTC-05:00): Moved from "
-      + `Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00) to ${SAMS_TIME} by Sam Staff (staff)`);
+      "Saturday 28 November 2026, 10:00 America/New_York (UTC-05:00): Created by Olive Owner (owner), minimum notice overridden",
+    );
+    expect(items[1]).toHaveTextContent(
+      "Sunday 29 November 2026, 11:00 America/New_York (UTC-05:00): Moved from " +
+        `Tuesday 1 December 2026, 09:00-10:00 America/New_York (UTC-05:00) to ${SAMS_TIME} by Sam Staff (staff)`,
+    );
     expect(items[1]).not.toHaveTextContent("overridden");
   });
 
@@ -146,7 +157,9 @@ describe("booking detail", () => {
   });
 
   it("is the not-found page for the booking's own customer", async () => {
-    const api = customerApi({ "GET /v1/bookings/bk1": [always(() => json(200, booking("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")))] });
+    const api = customerApi({
+      "GET /v1/bookings/bk1": [always(() => json(200, booking("bk1", "2026-12-01T14:00:00Z", "2026-12-01T15:00:00Z")))],
+    });
     renderApp("/manage/bookings/bk1");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't find what you were looking for.");
@@ -158,8 +171,18 @@ describe("cancelling as staff or owner", () => {
   it("R4: cancels after asking, even inside the customer's window", async () => {
     const soon = { startUtc: "2026-11-30T19:00:00Z", endUtc: "2026-11-30T20:00:00Z" };
     const api = samApi({
-      [GET]: [json(200, { ...sams, ...soon }),
-        always(() => json(200, { ...sams, ...soon, status: "Cancelled", cancelledAt: NOW, cancellationReason: "BusinessCancelled" }))],
+      [GET]: [
+        json(200, { ...sams, ...soon }),
+        always(() =>
+          json(200, {
+            ...sams,
+            ...soon,
+            status: "Cancelled",
+            cancelledAt: NOW,
+            cancellationReason: "BusinessCancelled",
+          }),
+        ),
+      ],
       [CANCEL]: [json(200, { ...sams, ...soon, status: "Cancelled" })],
     });
     renderApp("/manage/bookings/bk2");
@@ -167,8 +190,10 @@ describe("cancelling as staff or owner", () => {
 
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
     const ask = screen.getByRole("region", { name: "Cancel this booking?" });
-    expect(ask).toHaveTextContent("Haircut with Sam Staff for Dan Diner, Monday 30 November 2026, 14:00-15:00 "
-      + "America/New_York (UTC-05:00). The customer will be told.");
+    expect(ask).toHaveTextContent(
+      "Haircut with Sam Staff for Dan Diner, Monday 30 November 2026, 14:00-15:00 " +
+        "America/New_York (UTC-05:00). The customer will be told.",
+    );
     await user.click(within(ask).getByRole("button", { name: "Cancel booking" }));
 
     expect(await findStatus()).toHaveTextContent("The booking has been cancelled.");
@@ -236,7 +261,9 @@ describe("rescheduling as staff or owner", () => {
     await user.click(await screen.findByRole("button", { name: /^14:00-15:00 with Sam Staff/ }));
     const review = screen.getByRole("region", { name: "Move the booking?" });
     expect(review).toHaveTextContent(`Move the booking from ${SAMS_TIME} to ${SAM_SLOT_TIME}?`);
-    expect(review).toHaveTextContent("Customer's time: Thursday 3 December 2026, 19:00-20:00 Europe/London (UTC+00:00)");
+    expect(review).toHaveTextContent(
+      "Customer's time: Thursday 3 December 2026, 19:00-20:00 Europe/London (UTC+00:00)",
+    );
     expect(review).not.toHaveTextContent("inside the minimum notice");
     await user.click(within(review).getByRole("button", { name: "Move booking" }));
 
@@ -247,16 +274,19 @@ describe("rescheduling as staff or owner", () => {
 
   it("lets the owner move a booking to another staff member, saying so", async () => {
     const api = ownerApi({
-      [GET]: [always(() => json(200, sams))], [HISTORY]: [always(() => page([]))],
-      [ALL_SLOTS]: [always(() => slots(samSlot, oliveSlot))], [MOVE]: [json(200, { ...sams, ...oliveSlot })],
+      [GET]: [always(() => json(200, sams))],
+      [HISTORY]: [always(() => page([]))],
+      [ALL_SLOTS]: [always(() => slots(samSlot, oliveSlot))],
+      [MOVE]: [json(200, { ...sams, ...oliveSlot })],
     });
     renderApp("/manage/bookings/bk2/reschedule");
     const user = userEvent.setup();
 
     expect(await screen.findByLabelText("Staff")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^10:00-11:00 with Olive Owner/ }));
-    expect(screen.getByRole("region", { name: "Move the booking?" }))
-      .toHaveTextContent(`Move the booking from ${SAMS_TIME} to Friday 4 December 2026, 10:00-11:00 America/New_York (UTC-05:00) with Olive Owner?`);
+    expect(screen.getByRole("region", { name: "Move the booking?" })).toHaveTextContent(
+      `Move the booking from ${SAMS_TIME} to Friday 4 December 2026, 10:00-11:00 America/New_York (UTC-05:00) with Olive Owner?`,
+    );
     await user.click(screen.getByRole("button", { name: "Move booking" }));
 
     await findStatus();
@@ -267,7 +297,8 @@ describe("rescheduling as staff or owner", () => {
     const withNotice = `${SAM_SLOTS}&ignoreMinimumNotice=true`;
     const soon = { staffId: "s2", startUtc: "2026-11-30T13:00:00Z", endUtc: "2026-11-30T14:00:00Z" };
     const api = samApi({
-      [SAM_SLOTS]: [always(() => slots(samSlot))], [withNotice]: [always(() => slots(soon, samSlot))],
+      [SAM_SLOTS]: [always(() => slots(samSlot))],
+      [withNotice]: [always(() => slots(soon, samSlot))],
       [MOVE]: [json(200, { ...sams, ...soon })],
     });
     const { url } = renderApp("/manage/bookings/bk2/reschedule");
@@ -276,8 +307,9 @@ describe("rescheduling as staff or owner", () => {
     await user.click(await screen.findByLabelText("Include times inside the minimum notice (2 hours)"));
     await user.click(screen.getByRole("button", { name: "Show times" }));
     await user.click(await screen.findByRole("button", { name: /^08:00-09:00 with Sam Staff/ }));
-    expect(screen.getByRole("region", { name: "Move the booking?" }))
-      .toHaveTextContent("This is inside the minimum notice (2 hours); the override will be recorded.");
+    expect(screen.getByRole("region", { name: "Move the booking?" })).toHaveTextContent(
+      "This is inside the minimum notice (2 hours); the override will be recorded.",
+    );
     await user.click(screen.getByRole("button", { name: "Move booking" }));
 
     await findStatus();
@@ -294,7 +326,9 @@ describe("rescheduling as staff or owner", () => {
     await user.click(screen.getByRole("button", { name: "Move booking" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Sorry, that time was just taken: 14:00-15:00 with Sam Staff on Thursday 3 December 2026.");
+    expect(alert).toHaveTextContent(
+      "Sorry, that time was just taken: 14:00-15:00 with Sam Staff on Thursday 3 December 2026.",
+    );
     expect(alert).toHaveTextContent(`The booking is still at ${SAMS_TIME}.`);
     expect(api.calls(SAM_SLOTS).length).toBeGreaterThan(1);
   });
@@ -320,7 +354,9 @@ describe("rescheduling as staff or owner", () => {
     await user.click(screen.getByRole("button", { name: "Move booking" }));
 
     const review = screen.getByRole("region", { name: "Move the booking?" });
-    expect(await within(review).findByRole("alert")).toHaveTextContent("Something went wrong on our side. Please try again.");
+    expect(await within(review).findByRole("alert")).toHaveTextContent(
+      "Something went wrong on our side. Please try again.",
+    );
   });
 
   it("says a booking that has started can no longer be moved", async () => {

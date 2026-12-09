@@ -40,13 +40,19 @@ function SignUpError({ error, next }: { error: ApiError; next: string | null }) 
   if (error.code === "EmailTaken") {
     return (
       <Alert>
-        <p>An account with that email already exists. <Link to={withNext("/", next)}>Log in</Link></p>
+        <p>
+          An account with that email already exists. <Link to={withNext("/", next)}>Log in</Link>
+        </p>
       </Alert>
     );
   }
   if (error.code === "ValidationFailed") {
     const body = fieldErrors(error).body;
-    return body ? <Alert><p>{body}</p></Alert> : null;
+    return body ? (
+      <Alert>
+        <p>{body}</p>
+      </Alert>
+    ) : null;
   }
   return <ErrorMessage error={error} />;
 }
@@ -67,15 +73,37 @@ function SignUpPage() {
       <Form method="post" noValidate ref={form} className={styles.form}>
         <TextField label="Name" name="name" autoComplete="name" required error={fields.name} />
         <TextField label="Email" name="email" type="email" autoComplete="email" required error={fields.email} />
-        <TextField label="Password" name="password" type="password" autoComplete="new-password" required
-          error={fields.password} />
-        <TextField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password"
-          required error={fields.confirmPassword} />
-        <SelectField label="Time zone" name="timeZone" options={zones} defaultValue={browserTimeZone()} required
-          error={fields.timeZone} />
-        <button type="submit" disabled={submitting}>{submitting ? "Signing up…" : "Sign up"}</button>
+        <TextField
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          required
+          error={fields.password}
+        />
+        <TextField
+          label="Confirm password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          required
+          error={fields.confirmPassword}
+        />
+        <SelectField
+          label="Time zone"
+          name="timeZone"
+          options={zones}
+          defaultValue={browserTimeZone()}
+          required
+          error={fields.timeZone}
+        />
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Signing up…" : "Sign up"}
+        </button>
       </Form>
-      <p>Already have an account? <Link to={withNext("/", next)}>Log in</Link></p>
+      <p>
+        Already have an account? <Link to={withNext("/", next)}>Log in</Link>
+      </p>
     </Page>
   );
 }

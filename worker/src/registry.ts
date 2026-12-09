@@ -24,7 +24,12 @@ export function createHandlers(pool: Pool, options: HandlerOptions): HandlerRegi
   const directory = new BookingDirectory(pool);
   const contacts = new ContactDirectory(pool);
   return new Map([
-    ...bookingHandlers({ directory, contacts, reminders: new Reminders(options.scheduler, now), appName: options.app.name }),
+    ...bookingHandlers({
+      directory,
+      contacts,
+      reminders: new Reminders(options.scheduler, now),
+      appName: options.app.name,
+    }),
     ['ReminderDue.v1', reminderDueHandler({ directory, contacts, now, appName: options.app.name })],
     ...accountHandlers({ directory, links: new LinkStore(pool), app: options.app, now }),
   ]);

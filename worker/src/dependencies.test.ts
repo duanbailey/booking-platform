@@ -24,12 +24,18 @@ describe('production dependencies', () => {
     const server = serverSettings();
     const limited = workerCredentials(); // T26: the production wiring runs as the limited user
     return {
-      DB_HOST: server.host, DB_PORT: String(server.port), DB_USER: limited.user, ...password,
-      DB_NAME: testDatabaseName(), EMAIL_FROM: 'bookings@example.test',
-      REMINDER_GROUP: 'booking-reminders', REMINDER_TARGET_ARN: 'arn:aws:sqs:eu-west-2:123456789012:events.fifo',
+      DB_HOST: server.host,
+      DB_PORT: String(server.port),
+      DB_USER: limited.user,
+      ...password,
+      DB_NAME: testDatabaseName(),
+      EMAIL_FROM: 'bookings@example.test',
+      REMINDER_GROUP: 'booking-reminders',
+      REMINDER_TARGET_ARN: 'arn:aws:sqs:eu-west-2:123456789012:events.fifo',
       REMINDER_ROLE_ARN: 'arn:aws:iam::123456789012:role/scheduler-send',
       REMINDER_DLQ_ARN: 'arn:aws:sqs:eu-west-2:123456789012:reminders-dlq',
-      APP_BASE_URL: 'https://app.example.test', APP_NAME: 'Bookly',
+      APP_BASE_URL: 'https://app.example.test',
+      APP_NAME: 'Bookly',
     };
   }
 
@@ -38,10 +44,22 @@ describe('production dependencies', () => {
     const schedulerCommands: object[] = [];
     const secretRequests: GetSecretValueCommand[] = [];
     return {
-      sesCommands, schedulerCommands, secretRequests,
+      sesCommands,
+      schedulerCommands,
+      secretRequests,
       clients: {
-        ses: { send: async (command: SendEmailCommand) => { sesCommands.push(command); return { MessageId: 'ses-1' }; } },
-        scheduler: { send: async (command: object) => { schedulerCommands.push(command); return {}; } },
+        ses: {
+          send: async (command: SendEmailCommand) => {
+            sesCommands.push(command);
+            return { MessageId: 'ses-1' };
+          },
+        },
+        scheduler: {
+          send: async (command: object) => {
+            schedulerCommands.push(command);
+            return {};
+          },
+        },
         secrets: {
           send: async (command: GetSecretValueCommand) => {
             secretRequests.push(command);
@@ -59,7 +77,10 @@ describe('production dependencies', () => {
 
     try {
       // A booking far enough ahead that the real clock schedules both reminders.
-      await processMessage(JSON.stringify(created(w, { startUtc: '2027-01-11T15:00:00Z', endUtc: '2027-01-11T16:00:00Z' })), deps);
+      await processMessage(
+        JSON.stringify(created(w, { startUtc: '2027-01-11T15:00:00Z', endUtc: '2027-01-11T16:00:00Z' })),
+        deps,
+      );
     } finally {
       await deps.close();
     }
@@ -89,7 +110,10 @@ describe('production dependencies', () => {
     const deps = await createDependencies(environment({ DB_PASSWORD_SECRET_ARN: arn }), clients);
 
     try {
-      await processMessage(JSON.stringify(created(w, { startUtc: '2027-01-11T15:00:00Z', endUtc: '2027-01-11T16:00:00Z' })), deps);
+      await processMessage(
+        JSON.stringify(created(w, { startUtc: '2027-01-11T15:00:00Z', endUtc: '2027-01-11T16:00:00Z' })),
+        deps,
+      );
     } finally {
       await deps.close();
     }
@@ -102,7 +126,8 @@ describe('production dependencies', () => {
     const { clients } = standIns();
     clients.secrets.send = async () => ({ SecretString: undefined as unknown as string });
 
-    await expect(createDependencies(environment({ DB_PASSWORD_SECRET_ARN: 'arn:x' }), clients))
-      .rejects.toThrow('DB_PASSWORD_SECRET_ARN');
+    await expect(createDependencies(environment({ DB_PASSWORD_SECRET_ARN: 'arn:x' }), clients)).rejects.toThrow(
+      'DB_PASSWORD_SECRET_ARN',
+    );
   });
 });

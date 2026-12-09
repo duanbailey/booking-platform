@@ -52,15 +52,24 @@ describe('SQS handler', () => {
     await handler(batch(record('m-1', body)));
 
     const error = log.entries.find((e) => e.level === 'error')!;
-    expect(error).toMatchObject({ messageId: 'm-1', eventId: event.eventId, eventType: 'PasswordChanged', correlationId: 'req-9', error: 'boom' });
+    expect(error).toMatchObject({
+      messageId: 'm-1',
+      eventId: event.eventId,
+      eventType: 'PasswordChanged',
+      correlationId: 'req-9',
+      error: 'boom',
+    });
     expect(JSON.stringify(log.entries)).not.toContain('private-value');
   });
 
   it('removes email addresses from the logged error', async () => {
     const log = new CapturingLogger();
-    const handler = createSqsHandler(async () => ({ log }) as unknown as PipelineDeps, async () => {
-      throw new Error('MessageRejected: Email address is not verified: Ann.Example+x@sub.example.test');
-    });
+    const handler = createSqsHandler(
+      async () => ({ log }) as unknown as PipelineDeps,
+      async () => {
+        throw new Error('MessageRejected: Email address is not verified: Ann.Example+x@sub.example.test');
+      },
+    );
 
     await handler(batch(record('m-3', JSON.stringify(passwordChanged()))));
 

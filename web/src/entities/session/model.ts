@@ -58,7 +58,9 @@ async function refreshAccessToken(): Promise<void> {
 
 /** Refreshes once for every caller in this tab that needs it at the same moment. */
 function sharedRefresh(): Promise<void> {
-  refreshing ??= refreshAccessToken().finally(() => { refreshing = null; });
+  refreshing ??= refreshAccessToken().finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 

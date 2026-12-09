@@ -25,7 +25,11 @@ async function staffListLoader({ request }: LoaderFunctionArgs): Promise<StaffLi
   const signal = request.signal;
   const [business, staff] = await Promise.all([
     session.authFetch<Business>(`/v1/businesses/${encodeURIComponent(id)}`, { signal }),
-    allPages((cursor) => session.authFetch<ListPage<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, { signal })),
+    allPages((cursor) =>
+      session.authFetch<ListPage<Staff>>(`/v1/businesses/${encodeURIComponent(id)}/staff${pageQuery(cursor)}`, {
+        signal,
+      }),
+    ),
   ]);
   return { business, staff };
 }
@@ -37,7 +41,9 @@ async function addAction({ request }: ActionFunctionArgs): Promise<AddAnswer> {
   const body = await request.json();
   try {
     const added = await session.authFetch<Staff>(`/v1/businesses/${encodeURIComponent(id)}/staff`, {
-      method: "POST", body, signal: request.signal,
+      method: "POST",
+      body,
+      signal: request.signal,
     });
     return { added };
   } catch (error) {
@@ -52,13 +58,17 @@ function StaffListPage() {
   return (
     <Page title="Staff">
       {message && <Status>{message}</Status>}
-      {staff.length === 0
-        ? <p>No staff yet. Add someone, or yourself, so customers can book.</p>
-        : (
-          <ul className={styles.list} aria-label="Staff members">
-            {staff.map((s) => <li key={s.staffId}><Link to={`/business/staff/${s.staffId}`}>{s.name}</Link></li>)}
-          </ul>
-        )}
+      {staff.length === 0 ? (
+        <p>No staff yet. Add someone, or yourself, so customers can book.</p>
+      ) : (
+        <ul className={styles.list} aria-label="Staff members">
+          {staff.map((s) => (
+            <li key={s.staffId}>
+              <Link to={`/business/staff/${s.staffId}`}>{s.name}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <AddStaff business={business} />
     </Page>
   );
@@ -79,9 +89,10 @@ function AddStaff({ business }: { business: Business }) {
     });
   }, [added, navigate]);
   const error = answer && "error" in answer ? answer.error : undefined;
-  const fields = error?.code === "AlreadyStaff"
-    ? { email: `That person is already staff in ${business.name}.` }
-    : fieldErrors(error);
+  const fields =
+    error?.code === "AlreadyStaff"
+      ? { email: `That person is already staff in ${business.name}.` }
+      : fieldErrors(error);
   const shownByField = error?.code === "ValidationFailed" || error?.code === "AlreadyStaff";
 
   function add(event: FormEvent<HTMLFormElement>) {
@@ -97,17 +108,32 @@ function AddStaff({ business }: { business: Business }) {
       <h2 id="add-staff-heading">Add a staff member</h2>
       <p>Adding someone you removed before brings back their services and hours.</p>
       {error && !shownByField && <ErrorMessage error={error} />}
-      {fields.body && <Alert><p>{fields.body}</p></Alert>}
+      {fields.body && (
+        <Alert>
+          <p>{fields.body}</p>
+        </Alert>
+      )}
       <form method="post" noValidate ref={form} className={formStyles.form} onSubmit={add}>
-        <TextField label="Name" name="name" autoComplete="off" required error={fields.name}
-          hint="If they already have an account, their own name is kept." />
+        <TextField
+          label="Name"
+          name="name"
+          autoComplete="off"
+          required
+          error={fields.name}
+          hint="If they already have an account, their own name is kept."
+        />
         <TextField label="Email" name="email" type="email" autoComplete="off" required error={fields.email} />
-        <button type="submit" disabled={busy}>{busy ? "Adding…" : "Add"}</button>
+        <button type="submit" disabled={busy}>
+          {busy ? "Adding…" : "Add"}
+        </button>
       </form>
     </section>
   );
 }
 
 export const ownerStaffRoute: RouteObject = {
-  path: "/business/staff", loader: staffListLoader, action: addAction, element: <StaffListPage />,
+  path: "/business/staff",
+  loader: staffListLoader,
+  action: addAction,
+  element: <StaffListPage />,
 };

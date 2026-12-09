@@ -58,7 +58,9 @@ export function DateExceptions({ member, first, path }: DateExceptionsProps) {
     if (next === null) return;
     setMoreError(null);
     try {
-      const page = await session.authFetch<Page<DateException>>(`${path}&cursor=${encodeURIComponent(next)}` as `/v1/${string}`);
+      const page = await session.authFetch<Page<DateException>>(
+        `${path}&cursor=${encodeURIComponent(next)}` as `/v1/${string}`,
+      );
       setMore({ after: first, page: { items: [...(extra?.items ?? []), ...page.items], nextCursor: page.nextCursor } });
     } catch (e) {
       setMoreError(e);
@@ -72,7 +74,10 @@ export function DateExceptions({ member, first, path }: DateExceptionsProps) {
 
   function remove(date: string, confirm: string[] = [], key: string = crypto.randomUUID()) {
     setAttempt(key);
-    void fetcher.submit({ intent: "removeException", key, confirm, date } as never, { method: "post", encType: "application/json" });
+    void fetcher.submit({ intent: "removeException", key, confirm, date } as never, {
+      method: "post",
+      encType: "application/json",
+    });
   }
 
   return (
@@ -85,23 +90,38 @@ export function DateExceptions({ member, first, path }: DateExceptionsProps) {
         </Status>
       )}
       {removing && "error" in removing && removeAffected.length === 0 && <ErrorMessage error={removing.error} />}
-      {items.length === 0
-        ? <p>No upcoming date exceptions.</p>
-        : (
-          <ul aria-label="Date exceptions" className={styles.list}>
-            {items.map((e) => (
-              <li key={e.date}>
-                <span>{formatDate(e.date)}: {describeHours(e)}</span>
-                <span className={styles.itemActions}>
-                  <button type="button" className={panel.secondary} aria-label={`Edit ${formatDate(e.date)}`}
-                    onClick={() => open(e)}>Edit</button>
-                  <button type="button" className={panel.secondary} aria-label={`Remove ${formatDate(e.date)}`}
-                    disabled={fetcher.state !== "idle"} onClick={() => remove(e.date)}>Remove</button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+      {items.length === 0 ? (
+        <p>No upcoming date exceptions.</p>
+      ) : (
+        <ul aria-label="Date exceptions" className={styles.list}>
+          {items.map((e) => (
+            <li key={e.date}>
+              <span>
+                {formatDate(e.date)}: {describeHours(e)}
+              </span>
+              <span className={styles.itemActions}>
+                <button
+                  type="button"
+                  className={panel.secondary}
+                  aria-label={`Edit ${formatDate(e.date)}`}
+                  onClick={() => open(e)}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className={panel.secondary}
+                  aria-label={`Remove ${formatDate(e.date)}`}
+                  disabled={fetcher.state !== "idle"}
+                  onClick={() => remove(e.date)}
+                >
+                  Remove
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {removing && removeAffected.length > 0 && (
         <ConfirmAffected
           intro="Removing this exception cancels these bookings, which would fall outside the weekly hours:"
@@ -117,15 +137,33 @@ export function DateExceptions({ member, first, path }: DateExceptionsProps) {
         />
       )}
       {moreError !== null && <ErrorMessage error={moreError} />}
-      {next !== null && <p><button type="button" className={panel.secondary} onClick={showMore}>Show more</button></p>}
+      {next !== null && (
+        <p>
+          <button type="button" className={panel.secondary} onClick={showMore}>
+            Show more
+          </button>
+        </p>
+      )}
       <p>
-        <button type="button" ref={addButton} className={panel.secondary} onClick={() => open(null)}>Add a date exception</button>
+        <button type="button" ref={addButton} className={panel.secondary} onClick={() => open(null)}>
+          Add a date exception
+        </button>
       </p>
       {formOpen && (
-        <ExceptionForm key={editing.id} id={editing.id} exception={editing.exception} member={member} fetcher={fetcher}
+        <ExceptionForm
+          key={editing.id}
+          id={editing.id}
+          exception={editing.exception}
+          member={member}
+          fetcher={fetcher}
           listed={new Set(items.map((e) => e.date))}
-          answer={answer?.intent === "exception" ? answer : null} onAttempt={setAttempt}
-          onCancel={() => { setEditing(null); addButton.current?.focus(); }} />
+          answer={answer?.intent === "exception" ? answer : null}
+          onAttempt={setAttempt}
+          onCancel={() => {
+            setEditing(null);
+            addButton.current?.focus();
+          }}
+        />
       )}
     </section>
   );
@@ -151,7 +189,9 @@ function ExceptionForm({ id, exception, member, listed, fetcher, answer, onAttem
   const focusHours = useRef(false);
   const [date, setDate] = useState("");
   const [unavailable, setUnavailable] = useState(exception?.unavailable ?? true);
-  const [rows, setRows] = useState<HoursRow[]>(() => exception?.ranges.map((r) => newRow(r.startLocal, r.endLocal)) ?? []);
+  const [rows, setRows] = useState<HoursRow[]>(
+    () => exception?.ranges.map((r) => newRow(r.startLocal, r.endLocal)) ?? [],
+  );
   const [errors, setErrors] = useState<{ date?: string; rows: RowErrors }>({ rows: {} });
   const [checked, setChecked] = useState<object | null>(null);
   useFocusFirstInvalid(form, checked ?? answer);
@@ -182,9 +222,16 @@ function ExceptionForm({ id, exception, member, listed, fetcher, answer, onAttem
     }
   }
 
-  function send(day: string, ranges: { startLocal: string; endLocal: string }[] | null, confirm: string[], key: string) {
-    void fetcher.submit({ intent: "exception", key, confirm, form: id, date: day, ranges } as never,
-      { method: "post", encType: "application/json" });
+  function send(
+    day: string,
+    ranges: { startLocal: string; endLocal: string }[] | null,
+    confirm: string[],
+    key: string,
+  ) {
+    void fetcher.submit({ intent: "exception", key, confirm, form: id, date: day, ranges } as never, {
+      method: "post",
+      encType: "application/json",
+    });
   }
 
   function save(event: FormEvent) {
@@ -205,11 +252,19 @@ function ExceptionForm({ id, exception, member, listed, fetcher, answer, onAttem
 
   return (
     <form ref={form} noValidate onSubmit={save} aria-labelledby={headingId} className={panel.panel}>
-      <h3 id={headingId} tabIndex={-1}>{heading}</h3>
+      <h3 id={headingId} tabIndex={-1}>
+        {heading}
+      </h3>
       {exception === null && (
-        <TextField label="Date" name="date" type="date" autoComplete="off" error={errors.date ?? fields.date}
+        <TextField
+          label="Date"
+          name="date"
+          type="date"
+          autoComplete="off"
+          error={errors.date ?? fields.date}
           hint={listed.has(date) ? `${formatDate(date)} already has an exception; saving replaces it.` : undefined}
-          onChange={setDate} />
+          onChange={setDate}
+        />
       )}
       <fieldset className={styles.choice}>
         <legend>Hours on that date</legend>
@@ -225,33 +280,45 @@ function ExceptionForm({ id, exception, member, listed, fetcher, answer, onAttem
       {!unavailable && (
         <div ref={hours} className={fieldStyles.field}>
           <p>{TOUCHING_NOTE}</p>
-          <HoursEditor rows={rows} onChange={setRows} rowLabel={(n) => `Hours ${n}`} addLabel="Add hours"
-            removeLabel={(n) => `Remove hours ${n}`} errors={errors.rows} />
+          <HoursEditor
+            rows={rows}
+            onChange={setRows}
+            rowLabel={(n) => `Hours ${n}`}
+            addLabel="Add hours"
+            removeLabel={(n) => `Remove hours ${n}`}
+            errors={errors.rows}
+          />
         </div>
       )}
-      {listProblem && <Alert><p>{listProblem}</p></Alert>}
+      {listProblem && (
+        <Alert>
+          <p>{listProblem}</p>
+        </Alert>
+      )}
       {error && !fields.date && !listProblem && affected.length === 0 && <ErrorMessage error={error} />}
-      {answer && affected.length > 0
-        ? (
-          <ConfirmAffected
-            intro="Saving this exception cancels these bookings, which would fall outside it:"
-            bookings={affected}
-            describe={(b) => formatRange(b.startUtc, b.endUtc, member.business.timeZone)}
-            note="Their customers will be told."
-            confirmLabel={`Save and cancel ${count(affected.length)}`}
-            cancelLabel="Keep the current hours"
-            changed={listChanged(answer.confirm, affected)}
-            busy={busy}
-            onConfirm={(ids) => send(answer.date, answer.ranges, ids, answer.key)}
-            onCancel={onCancel}
-          />
-        )
-        : (
-          <div className={panel.actions}>
-            <button type="submit" className={panel.primary} disabled={busy}>{busy ? "Saving…" : "Save exception"}</button>
-            <button type="button" className={panel.secondary} onClick={onCancel}>Cancel</button>
-          </div>
-        )}
+      {answer && affected.length > 0 ? (
+        <ConfirmAffected
+          intro="Saving this exception cancels these bookings, which would fall outside it:"
+          bookings={affected}
+          describe={(b) => formatRange(b.startUtc, b.endUtc, member.business.timeZone)}
+          note="Their customers will be told."
+          confirmLabel={`Save and cancel ${count(affected.length)}`}
+          cancelLabel="Keep the current hours"
+          changed={listChanged(answer.confirm, affected)}
+          busy={busy}
+          onConfirm={(ids) => send(answer.date, answer.ranges, ids, answer.key)}
+          onCancel={onCancel}
+        />
+      ) : (
+        <div className={panel.actions}>
+          <button type="submit" className={panel.primary} disabled={busy}>
+            {busy ? "Saving…" : "Save exception"}
+          </button>
+          <button type="button" className={panel.secondary} onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      )}
     </form>
   );
 }

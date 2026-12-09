@@ -45,6 +45,9 @@ export default tseslint.config(
     },
   },
   { files: ["src/**/*.tsx"], ...jsxA11y.flatConfigs.recommended },
-  { files: ["vite.config.ts", "eslint.config.js", "scripts/**", "playwright.config.ts", "e2e/**"], languageOptions: { globals: { ...globals.node } } },
+  {
+    files: ["vite.config.ts", "eslint.config.js", "scripts/**", "playwright.config.ts", "e2e/**"],
+    languageOptions: { globals: { ...globals.node } },
+  },
   ...layers.flatMap(layerRule),
 );

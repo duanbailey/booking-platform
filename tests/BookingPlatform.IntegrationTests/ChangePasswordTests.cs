@@ -202,8 +202,12 @@ public class ChangePasswordTests(FrozenClockApiFixture fixture) : IClassFixture<
                 "VALUES (@id, @userId, @familyId, @rotatedHash, @expiresAt, @now)",
                 new
                 {
-                    id = Guid.NewGuid(), userId, familyId = Guid.NewGuid(), rotatedHash,
-                    expiresAt = fixture.Now.AddDays(30), now = fixture.Now,
+                    id = Guid.NewGuid(),
+                    userId,
+                    familyId = Guid.NewGuid(),
+                    rotatedHash,
+                    expiresAt = fixture.Now.AddDays(30),
+                    now = fixture.Now,
                 });
             change = Change(access, ApiFixture.Password);
             await fixture.Sql.WaitForLockWaitAsync("users");

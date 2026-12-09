@@ -47,7 +47,9 @@ function OwnersPage() {
     setError(null);
     setLoading(true);
     try {
-      const page = await session.authFetch<ListPage<OwnerSummary>>(`${LIST_PATH}&cursor=${encodeURIComponent(next)}` as `/v1/${string}`);
+      const page = await session.authFetch<ListPage<OwnerSummary>>(
+        `${LIST_PATH}&cursor=${encodeURIComponent(next)}` as `/v1/${string}`,
+      );
       setMore({ items: [...(more?.items ?? []), ...page.items], nextCursor: page.nextCursor });
     } catch (e) {
       setError(e);
@@ -59,14 +61,18 @@ function OwnersPage() {
   return (
     <Page title="Owners">
       {message && <Status>{message}</Status>}
-      <p><Link to="/admin/owners/new">Add an owner</Link></p>
-      {owners.length === 0
-        ? <p>No owners yet.</p>
-        : (
-          <ul className={styles.list} aria-label="Businesses and owners">
-            {owners.map((o) => <OwnerItem key={o.businessId} owner={o} />)}
-          </ul>
-        )}
+      <p>
+        <Link to="/admin/owners/new">Add an owner</Link>
+      </p>
+      {owners.length === 0 ? (
+        <p>No owners yet.</p>
+      ) : (
+        <ul className={styles.list} aria-label="Businesses and owners">
+          {owners.map((o) => (
+            <OwnerItem key={o.businessId} owner={o} />
+          ))}
+        </ul>
+      )}
       {error !== null && <ErrorMessage error={error} />}
       {next !== null && (
         <button type="button" className={panel.secondary} disabled={loading} onClick={showMore}>
@@ -100,7 +106,9 @@ function OwnerItem({ owner }: { owner: OwnerSummary }) {
 
   return (
     <li>
-      <p>{owner.businessName}, owned by {owner.ownerName} ({owner.ownerEmail})</p>
+      <p>
+        {owner.businessName}, owned by {owner.ownerName} ({owner.ownerEmail})
+      </p>
       {state === "notPending" && <Status>{owner.ownerName} has already set their password.</Status>}
       {owner.invitePending && state !== "notPending" && (
         <>
@@ -108,8 +116,13 @@ function OwnerItem({ owner }: { owner: OwnerSummary }) {
           {state === "sent" && <Status>A new invite has been sent to {owner.ownerEmail}.</Status>}
           {error !== null && <ErrorMessage error={error} />}
           <p>
-            <button type="button" className={panel.secondary} disabled={state === "sending"} onClick={resend}
-              aria-label={`Resend invite to ${owner.ownerEmail}`}>
+            <button
+              type="button"
+              className={panel.secondary}
+              disabled={state === "sending"}
+              onClick={resend}
+              aria-label={`Resend invite to ${owner.ownerEmail}`}
+            >
               {state === "sending" ? "Sending…" : "Resend invite"}
             </button>
           </p>
@@ -128,9 +141,13 @@ async function newOwnerLoader(): Promise<null> {
 
 async function createAction({ request }: ActionFunctionArgs): Promise<CreateAnswer> {
   await requireAdmin();
-  const body = await request.json() as { ownerEmail: string };
+  const body = (await request.json()) as { ownerEmail: string };
   try {
-    const created = await session.authFetch<Business>("/v1/admin/owners", { method: "POST", body, signal: request.signal });
+    const created = await session.authFetch<Business>("/v1/admin/owners", {
+      method: "POST",
+      body,
+      signal: request.signal,
+    });
     return { created, email: body.ownerEmail.trim() };
   } catch (error) {
     if (error instanceof ApiError) return { error };
@@ -153,7 +170,8 @@ function NewOwnerPage() {
     });
   }, [created, navigate]);
   const error = answer && "error" in answer ? answer.error : undefined;
-  const fields = error?.code === "AlreadyOwner" ? { ownerEmail: "That account already owns a business." } : fieldErrors(error);
+  const fields =
+    error?.code === "AlreadyOwner" ? { ownerEmail: "That account already owns a business." } : fieldErrors(error);
   const shownByField = error?.code === "ValidationFailed" || error?.code === "AlreadyOwner";
 
   function create(event: FormEvent<HTMLFormElement>) {
@@ -161,7 +179,9 @@ function NewOwnerPage() {
     const data = new FormData(event.currentTarget);
     const text = (name: string) => String(data.get(name) ?? "");
     const body = {
-      ownerName: text("ownerName"), ownerEmail: text("ownerEmail"), businessName: text("businessName"),
+      ownerName: text("ownerName"),
+      ownerEmail: text("ownerEmail"),
+      businessName: text("businessName"),
       businessTimeZone: text("businessTimeZone"),
     };
     void fetcher.submit(body, { method: "post", encType: "application/json" });
@@ -170,21 +190,50 @@ function NewOwnerPage() {
   const busy = fetcher.state !== "idle";
   return (
     <Page title="Add an owner">
-      <p><Link to="/admin/owners">Owners</Link></p>
+      <p>
+        <Link to="/admin/owners">Owners</Link>
+      </p>
       {error && !shownByField && <ErrorMessage error={error} />}
-      {fields.body && <Alert><p>{fields.body}</p></Alert>}
+      {fields.body && (
+        <Alert>
+          <p>{fields.body}</p>
+        </Alert>
+      )}
       <form method="post" noValidate ref={form} className={formStyles.form} onSubmit={create}>
-        <TextField label="Owner name" name="ownerName" autoComplete="off" required error={fields.ownerName}
-          hint="If they already have an account, their own name is kept." />
-        <TextField label="Owner email" name="ownerEmail" type="email" autoComplete="off" required error={fields.ownerEmail} />
+        <TextField
+          label="Owner name"
+          name="ownerName"
+          autoComplete="off"
+          required
+          error={fields.ownerName}
+          hint="If they already have an account, their own name is kept."
+        />
+        <TextField
+          label="Owner email"
+          name="ownerEmail"
+          type="email"
+          autoComplete="off"
+          required
+          error={fields.ownerEmail}
+        />
         {/* A retry after a lost response gets AlreadyOwner too, although the first attempt created it (gap review 2026-11-30). */}
         {error?.code === "AlreadyOwner" && (
-          <p>If you just created it, it's in the <Link to="/admin/owners">owners list</Link>.</p>
+          <p>
+            If you just created it, it's in the <Link to="/admin/owners">owners list</Link>.
+          </p>
         )}
         <TextField label="Business name" name="businessName" autoComplete="off" required error={fields.businessName} />
-        <SelectField label="Time zone" name="businessTimeZone" options={zones} defaultValue={browserTimeZone()} required
-          error={fields.businessTimeZone} />
-        <button type="submit" disabled={busy}>{busy ? "Creating…" : "Create"}</button>
+        <SelectField
+          label="Time zone"
+          name="businessTimeZone"
+          options={zones}
+          defaultValue={browserTimeZone()}
+          required
+          error={fields.businessTimeZone}
+        />
+        <button type="submit" disabled={busy}>
+          {busy ? "Creating…" : "Create"}
+        </button>
       </form>
     </Page>
   );
@@ -193,5 +242,8 @@ function NewOwnerPage() {
 export const adminOwnersRoute: RouteObject = { path: "/admin/owners", loader: ownersLoader, element: <OwnersPage /> };
 
 export const newOwnerRoute: RouteObject = {
-  path: "/admin/owners/new", loader: newOwnerLoader, action: createAction, element: <NewOwnerPage />,
+  path: "/admin/owners/new",
+  loader: newOwnerLoader,
+  action: createAction,
+  element: <NewOwnerPage />,
 };

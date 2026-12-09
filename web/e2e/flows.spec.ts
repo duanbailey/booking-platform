@@ -13,7 +13,9 @@ async function tabTo(page: Page, text: RegExp): Promise<void> {
   throw new Error(`Tab never reached ${text}`);
 }
 
-test("a reload keeps the user logged in (the Secure refresh cookie on http://localhost, ADR 0013)", async ({ page }) => {
+test("a reload keeps the user logged in (the Secure refresh cookie on http://localhost, ADR 0013)", async ({
+  page,
+}) => {
   await logIn(page, "customer");
 
   await page.reload();
@@ -53,7 +55,10 @@ test("the booking review step has no axe violations", async ({ page }) => {
   const { businessId, serviceId } = seed();
   await page.goto(`/b/${businessId}/services/${serviceId}?from=${localDate(10)}&to=${localDate(12)}`);
   await loaded(page);
-  await page.getByRole("button", { name: /with Sam Ortiz/ }).first().click();
+  await page
+    .getByRole("button", { name: /with Sam Ortiz/ })
+    .first()
+    .click();
   await expect(page.getByRole("heading", { name: "Review your booking" })).toBeFocused();
 
   await expectNoAxeViolations(page);

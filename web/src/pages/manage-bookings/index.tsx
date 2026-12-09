@@ -2,7 +2,14 @@ import { useState } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import { Form, Link, useLoaderData } from "react-router";
 import { businessRole, session } from "@/entities/session";
-import { allPages, pageQuery, type Booking, type Business, type Page as ListPage, type Staff } from "@/shared/api/pages";
+import {
+  allPages,
+  pageQuery,
+  type Booking,
+  type Business,
+  type Page as ListPage,
+  type Staff,
+} from "@/shared/api/pages";
 import { formatDate, formatRange, localDateOf } from "@/shared/lib/time";
 import { ErrorMessage } from "@/shared/ui/ErrorMessage";
 import fieldStyles from "@/shared/ui/Field.module.css";
@@ -37,7 +44,7 @@ async function bookingsLoader({ params, request }: LoaderFunctionArgs): Promise<
   const role = await businessRole(businessId);
   const url = new URL(request.url);
   const view: View = url.searchParams.get("view") === "past" ? "past" : "upcoming";
-  const staff = role.owner ? url.searchParams.get("staff") ?? "" : "";
+  const staff = role.owner ? (url.searchParams.get("staff") ?? "") : "";
   const signal = request.signal;
   const id = encodeURIComponent(businessId);
   const now = encodeURIComponent(new Date().toISOString());
@@ -45,11 +52,15 @@ async function bookingsLoader({ params, request }: LoaderFunctionArgs): Promise<
   const query = `/v1/businesses/${id}/bookings?${filter}${view === "past" ? "to" : "from"}=${now}&limit=50` as const;
   const [business, staffList, first] = await Promise.all([
     session.authFetch<Business>(`/v1/businesses/${id}`, { signal }),
-    allPages((cursor) => session.authFetch<ListPage<Staff>>(`/v1/businesses/${id}/staff${pageQuery(cursor)}`, { signal })),
+    allPages((cursor) =>
+      session.authFetch<ListPage<Staff>>(`/v1/businesses/${id}/staff${pageQuery(cursor)}`, { signal }),
+    ),
     session.authFetch<ListPage<Booking>>(query, { signal }),
   ]);
   const known: BookingNames = {
-    businesses: { [business.id]: business }, services: {}, staff: Object.fromEntries(staffList.map((s) => [s.staffId, s.name])),
+    businesses: { [business.id]: business },
+    services: {},
+    staff: Object.fromEntries(staffList.map((s) => [s.staffId, s.name])),
   };
   const names = await loadBookingNames(first.items, signal, known);
   return { business, owner: role.owner, view, staff, staffList, query, first, names };
@@ -72,17 +83,25 @@ function BookingsPage() {
             <label htmlFor="staff-filter">Staff</label>
             <select id="staff-filter" name="staff" defaultValue={staff}>
               <option value="">Everyone</option>
-              {staffList.map((s) => <option key={s.staffId} value={s.staffId}>{s.name}</option>)}
+              {staffList.map((s) => (
+                <option key={s.staffId} value={s.staffId}>
+                  {s.name}
+                </option>
+              ))}
             </select>
           </div>
           {view === "past" && <input type="hidden" name="view" value="past" />}
-          <button type="submit" className={panel.secondary}>Show</button>
+          <button type="submit" className={panel.secondary}>
+            Show
+          </button>
         </Form>
       )}
       <p>
-        {view === "past"
-          ? <Link to={join(staffQuery)}>Upcoming bookings</Link>
-          : <Link to={join(staffQuery, "view=past")}>Past bookings</Link>}
+        {view === "past" ? (
+          <Link to={join(staffQuery)}>Upcoming bookings</Link>
+        ) : (
+          <Link to={join(staffQuery, "view=past")}>Past bookings</Link>
+        )}
       </p>
       <BookingList key={data.query} data={data} />
     </Page>
@@ -92,7 +111,9 @@ function BookingsPage() {
 /** The list, with Show more reading the next page (kept per view and filter). */
 function BookingList({ data }: { data: BookingsData }) {
   const { business, owner, view, query, first } = data;
-  const [more, setMore] = useState<{ bookings: Booking[]; nextCursor: string | null; names: BookingNames } | null>(null);
+  const [more, setMore] = useState<{ bookings: Booking[]; nextCursor: string | null; names: BookingNames } | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const bookings = [...first.items, ...(more?.bookings ?? [])];
@@ -104,7 +125,9 @@ function BookingList({ data }: { data: BookingsData }) {
     setLoading(true);
     setError(null);
     try {
-      const next = await session.authFetch<ListPage<Booking>>(`${query}&cursor=${encodeURIComponent(nextCursor)}` as `/v1/${string}`);
+      const next = await session.authFetch<ListPage<Booking>>(
+        `${query}&cursor=${encodeURIComponent(nextCursor)}` as `/v1/${string}`,
+      );
       const merged = await loadBookingNames(next.items, undefined, names);
       setMore({ bookings: [...(more?.bookings ?? []), ...next.items], nextCursor: next.nextCursor, names: merged });
     } catch (e) {
@@ -127,8 +150,10 @@ function BookingList({ data }: { data: BookingsData }) {
               <p>{formatRange(b.startUtc, b.endUtc, b.businessTimeZone)}</p>
               {theirs && <p>{theirs}</p>}
               {cancelled && <p>{cancelled}</p>}
-              <Link to={`/manage/bookings/${b.id}`}
-                aria-label={`View ${serviceName(b, names)} for ${b.customer.name}, ${formatDate(localDateOf(b.startUtc, b.businessTimeZone))}`}>
+              <Link
+                to={`/manage/bookings/${b.id}`}
+                aria-label={`View ${serviceName(b, names)} for ${b.customer.name}, ${formatDate(localDateOf(b.startUtc, b.businessTimeZone))}`}
+              >
                 View
               </Link>
             </li>
@@ -146,5 +171,7 @@ function BookingList({ data }: { data: BookingsData }) {
 }
 
 export const manageBookingsRoute: RouteObject = {
-  path: "/manage/:businessId/bookings", loader: bookingsLoader, element: <BookingsPage />,
+  path: "/manage/:businessId/bookings",
+  loader: bookingsLoader,
+  element: <BookingsPage />,
 };

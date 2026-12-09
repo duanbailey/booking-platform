@@ -47,15 +47,29 @@ function ProfilePage() {
       {answer && "saved" in answer && <Status>Your profile has been saved.</Status>}
       {!answer && passwordChanged && <Status>Your password has been changed.</Status>}
       {error && error.code !== "ValidationFailed" && <ErrorMessage error={error} />}
-      {fields.body && <Alert><p>{fields.body}</p></Alert>}
+      {fields.body && (
+        <Alert>
+          <p>{fields.body}</p>
+        </Alert>
+      )}
       <p>Email: {user.email}</p>
       <Form method="post" noValidate ref={form} className={styles.form}>
         <TextField label="Name" name="name" autoComplete="name" required defaultValue={user.name} error={fields.name} />
-        <SelectField label="Time zone" name="timeZone" options={zones} defaultValue={user.timeZone} required
-          error={fields.timeZone} />
-        <button type="submit" disabled={submitting}>{submitting ? "Saving…" : "Save"}</button>
+        <SelectField
+          label="Time zone"
+          name="timeZone"
+          options={zones}
+          defaultValue={user.timeZone}
+          required
+          error={fields.timeZone}
+        />
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Saving…" : "Save"}
+        </button>
       </Form>
-      <p><Link to="/change-password">Change password</Link></p>
+      <p>
+        <Link to="/change-password">Change password</Link>
+      </p>
     </Page>
   );
 }

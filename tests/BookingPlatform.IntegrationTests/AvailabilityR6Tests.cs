@@ -596,9 +596,19 @@ public class AvailabilityR6Tests(FrozenClockApiFixture fixture) : IClassFixture<
             await fixture.Sql.WaitForLockWaitAsync("staff");
             await held.ExecuteAsync(Sql.InsertBookingSql, new
             {
-                id = sneaked, staff = shop.StaffA, service = shop.ServiceId, customer = shop.CustomerId, start = sneakedStart, end = sneakedStart.AddHours(1),
-                blockedStart = sneakedStart.AddMinutes(-15), blockedEnd = sneakedStart.AddMinutes(75), status = "Confirmed", now = fixture.Now,
-                cancelledAt = (DateTime?)null, cancelledBy = (Guid?)null, reason = (string?)null,
+                id = sneaked,
+                staff = shop.StaffA,
+                service = shop.ServiceId,
+                customer = shop.CustomerId,
+                start = sneakedStart,
+                end = sneakedStart.AddHours(1),
+                blockedStart = sneakedStart.AddMinutes(-15),
+                blockedEnd = sneakedStart.AddMinutes(75),
+                status = "Confirmed",
+                now = fixture.Now,
+                cancelledAt = (DateTime?)null,
+                cancelledBy = (Guid?)null,
+                reason = (string?)null,
             });
             await held.CommitAsync();
         }

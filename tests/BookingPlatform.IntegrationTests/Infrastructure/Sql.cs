@@ -204,9 +204,13 @@ public sealed class Sql(string connectionString)
             "VALUES (@inviteId, @userId, @tokenHash, @expiresAt, @usedAt, @createdBy, @createdAt)",
             new
             {
-                inviteId, userId, tokenHash = token is null ? null : TokenHash(token),
+                inviteId,
+                userId,
+                tokenHash = token is null ? null : TokenHash(token),
                 expiresAt = token is null ? (DateTime?)null : expiresAt ?? DateTime.UtcNow.AddDays(7),
-                usedAt, createdBy = createdBy ?? userId, createdAt = createdAt ?? Now,
+                usedAt,
+                createdBy = createdBy ?? userId,
+                createdAt = createdAt ?? Now,
             });
         return inviteId;
     }
@@ -224,9 +228,12 @@ public sealed class Sql(string connectionString)
             "VALUES (@resetId, @userId, @tokenHash, @expiresAt, @usedAt, @createdAt)",
             new
             {
-                resetId, userId, tokenHash = token is null ? null : TokenHash(token),
+                resetId,
+                userId,
+                tokenHash = token is null ? null : TokenHash(token),
                 expiresAt = token is null ? (DateTime?)null : expiresAt ?? DateTime.UtcNow.AddHours(1),
-                usedAt, createdAt = createdAt ?? Now,
+                usedAt,
+                createdAt = createdAt ?? Now,
             });
         return resetId;
     }

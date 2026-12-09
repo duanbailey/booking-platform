@@ -16,7 +16,10 @@ export function bookingTitle(booking: Booking, names: BookingNames, withStaff: b
 
 /** Why the business cancelled, for staff screens (the customer's screens don't say). */
 const businessReasons: Partial<Record<NonNullable<Booking["cancellationReason"]>, string>> = {
-  TimeOff: "time off", AvailabilityChanged: "availability changed", StaffRemoved: "staff removed", ServiceRemoved: "service removed",
+  TimeOff: "time off",
+  AvailabilityChanged: "availability changed",
+  StaffRemoved: "staff removed",
+  ServiceRemoved: "service removed",
 };
 
 /**

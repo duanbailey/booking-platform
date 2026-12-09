@@ -209,9 +209,11 @@ public class IdempotencyKeyTests(FrozenClockApiFixture fixture) : IClassFixture<
         // Another spelling of the same instant, the email's case and spaces, an explicit default and a confirm list.
         var same = new Dictionary<string, object?>
         {
-            ["serviceId"] = shop.ServiceId, ["staffId"] = shop.StaffA,
+            ["serviceId"] = shop.ServiceId,
+            ["staffId"] = shop.StaffA,
             ["startUtc"] = start.ToString("yyyy-MM-dd'T'HH:mm:ss'.000Z'", CultureInfo.InvariantCulture),
-            ["customerEmail"] = $"  {shop.CustomerEmail.ToUpperInvariant()} ", ["overrideMinimumNotice"] = false,
+            ["customerEmail"] = $"  {shop.CustomerEmail.ToUpperInvariant()} ",
+            ["overrideMinimumNotice"] = false,
             ["confirm"] = new { affectedBookingIds = new[] { Guid.NewGuid() } },
         };
         Assert.Equal(id, await CreatedIdAsync(await Book(shop.OwnerId, same, key)));

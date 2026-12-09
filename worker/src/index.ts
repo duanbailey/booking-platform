@@ -12,7 +12,9 @@ let deps: Promise<PipelineDeps> | undefined;
 function dependencies(): Promise<PipelineDeps> {
   // A failed start (e.g. Secrets Manager briefly unreachable, T27b) is not cached: the next invocation tries again.
   deps ??= createDependencies(process.env, {
-    ses: new SESv2Client({}), scheduler: new SchedulerClient({}), secrets: new SecretsManagerClient({}),
+    ses: new SESv2Client({}),
+    scheduler: new SchedulerClient({}),
+    secrets: new SecretsManagerClient({}),
   }).catch((error: unknown) => {
     deps = undefined;
     throw error;

@@ -24,13 +24,32 @@ describe('event parsing', () => {
     const id = () => '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
     const slot = { staffId: id(), startUtc: '2026-12-01T10:00:00.000Z', endUtc: '2026-12-01T11:00:00.000Z' };
     const samples: [string, object][] = [
-      ['BookingCancelled', {
-        bookingId: id(), bookingVersion: 2, businessId: id(), businessTimeZone: 'Europe/London', serviceId: id(), customerId: id(),
-        slot, cancelledBy: { userId: id(), role: 'Owner' }, reason: 'TimeOff',
-      }],
-      ['BookingLocalTimeChanged', {
-        bookingId: id(), businessId: id(), customerId: id(), slot, oldTimeZone: 'America/New_York', newTimeZone: 'America/Chicago', timeZoneChangeId: id(),
-      }],
+      [
+        'BookingCancelled',
+        {
+          bookingId: id(),
+          bookingVersion: 2,
+          businessId: id(),
+          businessTimeZone: 'Europe/London',
+          serviceId: id(),
+          customerId: id(),
+          slot,
+          cancelledBy: { userId: id(), role: 'Owner' },
+          reason: 'TimeOff',
+        },
+      ],
+      [
+        'BookingLocalTimeChanged',
+        {
+          bookingId: id(),
+          businessId: id(),
+          customerId: id(),
+          slot,
+          oldTimeZone: 'America/New_York',
+          newTimeZone: 'America/Chicago',
+          timeZoneChangeId: id(),
+        },
+      ],
       ['PasswordResetRequested', { userId: id(), passwordResetId: id() }],
     ];
     for (const [eventType, data] of samples) {
@@ -46,7 +65,10 @@ describe('event parsing', () => {
     ['an eventId that is not a UUID', JSON.stringify({ ...passwordChanged(), eventId: 'abc' })],
     ['occurredAt without Z', JSON.stringify({ ...passwordChanged(), occurredAt: '2026-11-23T10:00:00.000+01:00' })],
     ['data breaking its schema', JSON.stringify({ ...passwordChanged(), data: { userId: 'x', method: 'Changed' } })],
-    ['an unexpected data field', JSON.stringify({ ...passwordChanged(), data: { ...passwordChanged().data, extra: 1 } })],
+    [
+      'an unexpected data field',
+      JSON.stringify({ ...passwordChanged(), data: { ...passwordChanged().data, extra: 1 } }),
+    ],
   ])('rejects %s as invalid', (_, body) => {
     expect(() => parse(body)).toThrow(InvalidEventError);
   });
@@ -60,6 +82,8 @@ describe('event parsing', () => {
 
   it('never puts the body in its error message', () => {
     const body = JSON.stringify({ ...passwordChanged(), data: { userId: 'secret-looking-value', method: 'Changed' } });
-    expect(() => parse(body)).toThrow(expect.objectContaining({ message: expect.not.stringContaining('secret-looking-value') }));
+    expect(() => parse(body)).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('secret-looking-value') }),
+    );
   });
 });

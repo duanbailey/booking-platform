@@ -346,8 +346,19 @@ public class ReadBookingsTests(ApiFixture fixture) : IClassFixture<ApiFixture>
             "@staffId, @start, @end, @previousStaff, @previousStart, @previousEnd, @overridden)",
             new
             {
-                id = Guid.NewGuid(), bookingId, type, actor, role, at, staffId, start, end = start.AddHours(1), previousStaff, previousStart,
-                previousEnd = previousStart?.AddHours(1), overridden,
+                id = Guid.NewGuid(),
+                bookingId,
+                type,
+                actor,
+                role,
+                at,
+                staffId,
+                start,
+                end = start.AddHours(1),
+                previousStaff,
+                previousStart,
+                previousEnd = previousStart?.AddHours(1),
+                overridden,
             });
 
     /// <summary>A booking made by staff member A for the customer, then moved by the owner to staff B with the notice override.</summary>

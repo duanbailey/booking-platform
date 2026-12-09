@@ -56,7 +56,9 @@ export function RootError() {
   return (
     <Page title="Something went wrong">
       <ErrorMessage error={useRouteError()} />
-      <p><Link to="/">Go to the home page</Link></p>
+      <p>
+        <Link to="/">Go to the home page</Link>
+      </p>
     </Page>
   );
 }
