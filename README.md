@@ -16,8 +16,8 @@ I added a few agentic utilities (my catch-all term for hooks, skills and agents)
 
 ### Hooks
 
-- `format-on-edit.js`: Formats code files after each edit: `dotnet format` for .cs files, and ESLint and Prettier for .ts and .tsx files.
-- `guard-specs.js`: Asks for my approval before any change to the specs or ADRs.
+- `format-on-edit.js`: Formats code files after each edit: `dotnet format` for .cs files, ESLint and Prettier for the web app, and Prettier for the worker.
+- `guard-specs.js`: Asks for my approval before Claude edits a file in specs/ or docs/adr/.
 
 ### Skills
 
